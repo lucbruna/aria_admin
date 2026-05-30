@@ -1,0 +1,14 @@
+# 1. Instale dependências
+npm install
+
+# 2. Inicialize Capacitor
+npx cap init "ARIA Admin" "com.aria.admin" --web-dir .
+
+# 3. Adicione plataformas
+npx cap add android
+npx cap add ios   # Requer macOS + Xcode
+
+# 4. Sincronize e abra nas IDEs
+npx cap sync
+npx cap open android   # Gere APK/AAB no Android Studio
+npx cap open ios       # Gere .ipa no Xcode (conta Apple Dev necessária)

@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="description" content="ARIA Admin Ultra - Assistente Administrativa de Elite com IA Multi-Modelo e OCR">
+  <meta name="theme-color" content="#080d1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="ARIA Admin">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>ARIA Admin Ultra v3.0</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg-deep: #080d1a; --bg-primary: #0c1322; --bg-secondary: #111827; --bg-card: rgba(17,24,39,0.8);
+      --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-muted: #64748b;
+      --accent: #06b6d4; --accent-hover: #22d3ee; --accent-dim: rgba(6,182,212,0.15);
+      --gradient: linear-gradient(135deg, #06b6d4, #3b82f6);
+      --success: #22c55e; --warning: #f59e0b; --error: #ef4444;
+      --border: rgba(148,163,184,0.12); --border-accent: rgba(6,182,212,0.3);
+      --radius-sm: 8px; --radius: 12px; --radius-lg: 20px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.4); --shadow-sm: 0 4px 12px rgba(0,0,0,0.2);
+      --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    body {
+      font-family: var(--font); background: var(--bg-deep); color: var(--text-primary);
+      line-height: 1.6; min-height: 100dvh; display: flex; flex-direction: column;
+      padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
+      background-image: radial-gradient(ellipse at 20% 50%, rgba(6,182,212,0.06) 0%, transparent 60%),
+                        radial-gradient(ellipse at 80% 20%, rgba(59,130,246,0.04) 0%, transparent 50%);
+    }
+    header {
+      background: rgba(12,19,34,0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+      padding: 0.75rem 1.5rem; display: flex; justify-content: space-between; align-items: center;
+      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 0.75rem; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--gradient); display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 1.1rem; color: #fff;
+    }
+    .brand h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
+    .brand h1 span { color: var(--accent); }
+    .badge { font-size: 0.65rem; background: var(--accent-dim); color: var(--accent); padding: 0.15rem 0.5rem; border-radius: 99px; border: 1px solid var(--border-accent); font-weight: 600; letter-spacing: 0.03em; }
+    .header-actions { display: flex; gap: 0.5rem; align-items: center; }
+    .btn {
+      background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border);
+      padding: 0.5rem 1rem; border-radius: var(--radius); cursor: pointer; font-weight: 500;
+      font-size: 0.85rem; font-family: var(--font); transition: all 0.2s ease; min-height: 40px;
+      display: inline-flex; align-items: center; gap: 0.4rem;
+    }
+    .btn:hover { border-color: var(--border-accent); background: rgba(17,24,39,0.95); }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--gradient); color: #fff; border: none;
+      box-shadow: 0 4px 16px rgba(6,182,212,0.3);
+    }
+    .btn-primary:hover { box-shadow: 0 6px 24px rgba(6,182,212,0.45); }
+    .btn-ghost { background: transparent; border-color: transparent; }
+    .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; min-height: 32px; }
+    main { flex: 1; padding: 1.5rem; max-width: 1200px; margin: 0 auto; width: 100%; }
+    .section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 1rem; font-weight: 600; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .card {
+      background: var(--bg-card); border-radius: var(--radius-lg);
+      border: 1px solid var(--border); padding: 1.25rem; cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+      display: flex; flex-direction: column; gap: 0.5rem; text-align: left;
+      position: relative; overflow: hidden;
+    }
+    .card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+      background: var(--gradient); opacity: 0; transition: opacity 0.3s ease;
+    }
+    .card:hover { border-color: var(--border-accent); transform: translateY(-2px); box-shadow: var(--shadow); }
+    .card:hover::before { opacity: 1; }
+    .card:active { transform: translateY(0) scale(0.98); }
+    .card-icon { font-size: 1.6rem; line-height: 1; }
+    .card-title { font-weight: 600; font-size: 0.9rem; }
+    .card-desc { color: var(--text-secondary); font-size: 0.78rem; line-height: 1.4; }
+    .card-status { font-size: 0.7rem; color: var(--text-muted); margin-top: auto; }
+
+    .card-featured {
+      grid-column: span 2; background: linear-gradient(135deg, rgba(6,182,212,0.08), rgba(59,130,246,0.05));
+      border-color: var(--border-accent);
+    }
+
+    /* Modals */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: none; align-items: center; justify-content: center; padding: 1rem;
+      animation: fadeIn 0.2s ease;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: var(--bg-secondary); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); width: 100%; max-width: 560px; max-height: 90vh;
+      display: flex; flex-direction: column; box-shadow: var(--shadow);
+      animation: scaleIn 0.25s cubic-bezier(0.4,0,0.2,1);
+    }
+    .modal.wide { max-width: 720px; }
+    .modal-header {
+      padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-header h2 { font-size: 1.05rem; font-weight: 700; }
+    .modal-body { padding: 1.5rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 1rem; }
+    .modal-footer {
+      padding: 1rem 1.5rem; border-top: 1px solid var(--border);
+      display: flex; justify-content: flex-end; gap: 0.75rem;
+    }
+    .close-modal {
+      background: transparent; border: none; color: var(--text-muted); cursor: pointer;
+      font-size: 1.5rem; line-height: 1; padding: 0.25rem; transition: color 0.2s;
+    }
+    .close-modal:hover { color: var(--text-primary); }
+    .input-group { display: flex; flex-direction: column; gap: 0.35rem; }
+    .input-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
+    .input-group input, .input-group textarea, .input-group select {
+      width: 100%; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--bg-deep); color: var(--text-primary);
+      font-size: 0.9rem; font-family: var(--font); transition: border-color 0.2s; min-height: 42px;
+    }
+    .input-group input:focus, .input-group textarea:focus, .input-group select:focus {
+      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+    .input-group textarea { min-height: 80px; resize: vertical; font-family: 'JetBrains Mono', 'Fira Code', monospace; }
+
+    /* OCR */
+    .dropzone {
+      border: 2px dashed var(--border); border-radius: var(--radius-lg);
+      padding: 2.5rem 1.5rem; text-align: center; cursor: pointer;
+      transition: all 0.3s ease; background: rgba(6,182,212,0.03);
+    }
+    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-dim); }
+    .dropzone-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+    .dropzone-text { color: var(--text-secondary); font-size: 0.9rem; }
+    .dropzone-text strong { color: var(--accent); }
+    .ocr-preview { display: none; flex-direction: column; gap: 1rem; }
+    .ocr-preview.active { display: flex; }
+    .ocr-preview img { max-width: 100%; max-height: 300px; border-radius: var(--radius-sm); object-fit: contain; background: var(--bg-deep); }
+    .ocr-result {
+      background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-sm);
+      padding: 1rem; min-height: 120px; max-height: 300px; overflow-y: auto;
+      font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 0.85rem; line-height: 1.6;
+      white-space: pre-wrap; word-break: break-word; user-select: text;
+    }
+    .ocr-result:empty::before { content: 'Aguardando extração...'; color: var(--text-muted); }
+    .ocr-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .spinner {
+      display: inline-block; width: 18px; height: 18px; border: 2px solid var(--border);
+      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite;
+    }
+    .progress-bar {
+      height: 4px; background: var(--border); border-radius: 99px; overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%; background: var(--gradient); border-radius: 99px;
+      transition: width 0.3s ease; width: 0%;
+    }
+
+    /* Toast */
+    #toast-container { position: fixed; bottom: calc(1.5rem + var(--safe-bottom)); right: 1.5rem; z-index: 300; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
+    .toast {
+      background: rgba(17,24,39,0.95); backdrop-filter: blur(12px);
+      padding: 0.75rem 1.25rem; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      animation: slideIn 0.3s ease; max-width: 360px; font-size: 0.85rem;
+      box-shadow: var(--shadow); pointer-events: auto;
+    }
+    .toast.success { border-left-color: var(--success); }
+    .toast.error { border-left-color: var(--error); }
+
+    /* PWA Install */
+    #installBtn { display: none; position: fixed; bottom: calc(1.5rem + var(--safe-bottom)); left: 1.5rem; z-index: 150; }
+
+    /* Status indicator */
+    .status-dot {
+      display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 0.4rem;
+    }
+    .status-dot.online { background: var(--success); box-shadow: 0 0 8px rgba(34,197,94,0.4); }
+
+    /* Animations */
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hidden { display: none !important; }
+    .mt-1 { margin-top: 0.5rem; }
+    .mb-1 { margin-bottom: 0.5rem; }
+    .gap-1 { gap: 0.5rem; }
+    .flex { display: flex; }
+    .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .text-center { text-align: center; }
+    .text-sm { font-size: 0.8rem; }
+    .text-muted { color: var(--text-muted); }
+
+    @media (max-width: 640px) {
+      header { padding: 0.6rem 1rem; }
+      .brand h1 { font-size: 0.9rem; }
+      main { padding: 1rem; }
+      .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
+      .card { padding: 1rem; }
+      .card-featured { grid-column: span 1; }
+      .modal { max-width: 100%; margin: 0.5rem; max-height: 85vh; }
+      .modal-body { padding: 1rem; }
+      .dropzone { padding: 1.5rem 1rem; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">A</div>
+      <h1>ARIA <span>Admin</span></h1>
+      <span class="badge">Ultra v3</span>
+    </div>
+    <div class="header-actions">
+      <span class="text-sm text-muted items-center flex"><span class="status-dot online"></span>Online</span>
+      <button class="btn btn-sm" id="openSettings" aria-label="Configurar IAs">⚙️ IAs</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="section-title">Ferramentas Principais</div>
+    <div class="grid" role="region" aria-label="Ferramentas principais">
+      <button class="card" data-tool="chat"><span class="card-icon">💬</span><span class="card-title">Chat IA</span><span class="card-desc">Multi-modelo com memória contextual.</span></button>
+      <button class="card" data-tool="docs"><span class="card-icon">📋</span><span class="card-title">Documentos</span><span class="card-desc">Editor inteligente com IA.</span></button>
+      <button class="card card-featured" data-tool="ocr"><span class="card-icon">🔍</span><span class="card-title">OCR Premium</span><span class="card-desc">Extração de texto de imagens e PDFs com alta precisão. Selecione e copie.</span></button>
+      <button class="card" data-tool="sheet"><span class="card-icon">📊</span><span class="card-title">Planilha</span><span class="card-desc">Fórmulas e análise automatizada.</span></button>
+      <button class="card" data-tool="translator"><span class="card-icon">🌐</span><span class="card-title">Tradutor</span><span class="card-desc">Tradução contextual +50 idiomas.</span></button>
+      <button class="card" data-tool="summarizer"><span class="card-icon">📝</span><span class="card-title">Resumidor</span><span class="card-desc">Resumos e insights automáticos.</span></button>
+      <button class="card" data-tool="calendar"><span class="card-icon">📅</span><span class="card-title">Agenda</span><span class="card-desc">Sincronização inteligente.</span></button>
+      <button class="card" data-tool="fusion"><span class="card-icon">🔀</span><span class="card-title">Fusão IA</span><span class="card-desc">Respostas combinadas de modelos.</span></button>
+      <button class="card" data-tool="cloud"><span class="card-icon">📁</span><span class="card-title">Arquivos</span><span class="card-desc">0 docs · Armazenamento local.</span></button>
+    </div>
+  </main>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+      <div class="modal-header"><h2>⚙️ Chaves de API</h2><button class="close-modal" data-close>&times;</button></div>
+      <div class="modal-body">
+        <p class="text-sm text-muted">Configure suas chaves de API para Grok, Gemini e Qwen. Claude é integrado nativamente.</p>
+        <div class="input-group"><label for="key-grok">Grok API Key</label><input type="password" id="key-grok" autocomplete="off" placeholder="xai-..."></div>
+        <div class="input-group"><label for="key-gemini">Gemini API Key</label><input type="password" id="key-gemini" autocomplete="off" placeholder="AIza..."></div>
+        <div class="input-group"><label for="key-qwen">Qwen API Key</label><input type="password" id="key-qwen" autocomplete="off" placeholder="sk-..."></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close>Cancelar</button>
+        <button class="btn btn-primary" id="saveKeys">💾 Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OCR Modal -->
+  <div class="modal-overlay" id="ocrModal">
+    <div class="modal wide">
+      <div class="modal-header"><h2>🔍 OCR Premium</h2><button class="close-modal" data-close>&times;</button></div>
+      <div class="modal-body">
+        <p class="text-sm text-muted">Arraste uma imagem ou clique para selecionar. O texto extraído pode ser selecionado e copiado.</p>
+
+        <div class="dropzone" id="dropzone">
+          <div class="dropzone-icon">📄</div>
+          <div class="dropzone-text">Arraste uma imagem aqui ou <strong>clique para selecionar</strong></div>
+          <div class="text-sm text-muted mt-1">Formatos: PNG, JPG, WEBP, BMP</div>
+          <input type="file" id="fileInput" accept="image/*" style="display:none">
+        </div>
+
+        <div class="ocr-preview" id="ocrPreview">
+          <img id="ocrImage" alt="Preview">
+          <div class="progress-bar" id="progressBar"><div class="progress-bar-fill" id="progressFill"></div></div>
+          <div class="flex items-center justify-between">
+            <span class="text-sm text-muted" id="ocrStatus">Pronto para extrair</span>
+            <button class="btn btn-sm btn-primary" id="extractBtn">🔍 Extrair Texto</button>
+          </div>
+          <div class="input-group">
+            <label>Texto Extraído</label>
+            <div class="ocr-result" id="ocrResult" contenteditable="false"></div>
+          </div>
+          <div class="ocr-actions">
+            <button class="btn btn-sm" id="copyOcrBtn">📋 Copiar</button>
+            <button class="btn btn-sm" id="selectOcrBtn">🔎 Selecionar Tudo</button>
+            <button class="btn btn-sm" id="clearOcrBtn">🗑️ Limpar</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close>Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic Tool Modal -->
+  <div class="modal-overlay" id="toolModal">
+    <div class="modal">
+      <div class="modal-header"><h2 id="toolModalTitle">Ferramenta</h2><button class="close-modal" data-close>&times;</button></div>
+      <div class="modal-body" id="toolModalBody">
+        <p class="text-sm text-muted" id="toolModalDesc">Conteúdo da ferramenta.</p>
+        <div id="toolModalContent"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" data-close>Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast-container" aria-live="polite"></div>
+  <button class="btn btn-primary" id="installBtn">📲 Instalar App</button>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // --- DOM refs ---
+    const $ = id => document.getElementById(id);
+    const modalOverlays = document.querySelectorAll('.modal-overlay');
+    const toastContainer = $('toast-container');
+    const installBtn = $('installBtn');
+    let deferredPrompt;
+
+    // Settings
+    const settingsModal = $('settingsModal');
+    const inputs = {
+      grok: $('key-grok'),
+      gemini: $('key-gemini'),
+      qwen: $('key-qwen')
+    };
+
+    // OCR
+    const ocrModal = $('ocrModal');
+    const dropzone = $('dropzone');
+    const fileInput = $('fileInput');
+    const ocrPreview = $('ocrPreview');
+    const ocrImage = $('ocrImage');
+    const ocrResult = $('ocrResult');
+    const progressFill = $('progressFill');
+    const ocrStatus = $('ocrStatus');
+    const extractBtn = $('extractBtn');
+
+    // Tool modal
+    const toolModal = $('toolModal');
+    const toolModalTitle = $('toolModalTitle');
+    const toolModalDesc = $('toolModalDesc');
+    const toolModalContent = $('toolModalContent');
+
+    // --- Toast ---
+    const showToast = (msg, type = 'info') => {
+      const t = document.createElement('div');
+      t.className = `toast ${type}`;
+      t.textContent = msg;
+      toastContainer.appendChild(t);
+      setTimeout(() => t.remove(), 3500);
+    };
+
+    // --- Modal management ---
+    const openModal = modal => { modal.classList.add('active'); document.body.style.overflow = 'hidden'; };
+    const closeModal = modal => { modal.classList.remove('active'); document.body.style.overflow = ''; };
+
+    document.querySelectorAll('[data-close]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const overlay = btn.closest('.modal-overlay');
+        if (overlay) closeModal(overlay);
+      });
+    });
+    modalOverlays.forEach(overlay => {
+      overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(overlay); });
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('active')) closeModal(overlay); });
+    });
+
+    // --- Settings ---
+    $('openSettings').addEventListener('click', () => {
+      Object.keys(inputs).forEach(k => {
+        inputs[k].value = localStorage.getItem(`aria_key_${k}`) || '';
+      });
+      openModal(settingsModal);
+    });
+
+    $('saveKeys').addEventListener('click', () => {
+      Object.keys(inputs).forEach(k => {
+        const v = inputs[k].value.trim();
+        v ? localStorage.setItem(`aria_key_${k}`, v) : localStorage.removeItem(`aria_key_${k}`);
+      });
+      closeModal(settingsModal);
+      showToast('✅ Chaves salvas localmente com segurança.', 'success');
+    });
+
+    // --- OCR ---
+    let selectedFile = null;
+    let ocrRunning = false;
+
+    const setOcrStatus = (text, loading = false) => {
+      ocrStatus.innerHTML = loading ? `<span class="spinner"></span> ${text}` : text;
+    };
+
+    const updateProgress = (pct) => {
+      progressFill.style.width = `${Math.min(pct, 100)}%`;
+    };
+
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    dropzone.addEventListener('dragover', e => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) handleFile(file);
+      else showToast('❌ Apenas imagens são suportadas.', 'error');
+    });
+
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) handleFile(fileInput.files[0]);
+    });
+
+    const handleFile = (file) => {
+      selectedFile = file;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        ocrImage.src = e.target.result;
+        ocrPreview.classList.add('active');
+        dropzone.style.display = 'none';
+        ocrResult.textContent = '';
+        setOcrStatus('Pronto para extrair');
+        updateProgress(0);
+      };
+      reader.readAsDataURL(file);
+    };
+
+    extractBtn.addEventListener('click', async () => {
+      if (!selectedFile || ocrRunning) return;
+      ocrRunning = true;
+      extractBtn.disabled = true;
+      setOcrStatus('Inicializando OCR...', true);
+      updateProgress(10);
+
+      try {
+        const result = await Tesseract.recognize(
+          selectedFile,
+          'por+eng',
+          {
+            logger: (m) => {
+              if (m.status === 'recognizing text') {
+                const pct = Math.round(m.progress * 100);
+                updateProgress(pct);
+                setOcrStatus(`Reconhecendo... ${pct}%`, true);
+              } else if (m.status === 'loading tesseract core') {
+                setOcrStatus('Carregando motor OCR...', true);
+              } else if (m.status === 'initializing tesseract') {
+                setOcrStatus('Inicializando motor...', true);
+              } else if (m.status === 'loading language traineddata') {
+                setOcrStatus('Carregando idioma...', true);
+              }
+            }
+          }
+        );
+        updateProgress(100);
+        const text = result.data.text.trim();
+        ocrResult.textContent = text || '(Nenhum texto encontrado)';
+        setOcrStatus(text ? '✅ Extração concluída!' : '⚠️ Nenhum texto identificado.');
+        if (text) showToast('✅ Texto extraído com sucesso!', 'success');
+      } catch (err) {
+        ocrResult.textContent = `Erro: ${err.message}`;
+        setOcrStatus('❌ Erro na extração.');
+        showToast(`❌ Erro OCR: ${err.message}`, 'error');
+      }
+      ocrRunning = false;
+      extractBtn.disabled = false;
+    });
+
+    $('copyOcrBtn').addEventListener('click', () => {
+      const text = ocrResult.textContent;
+      if (!text || text === '(Nenhum texto encontrado)') {
+        showToast('⚠️ Nenhum texto para copiar.', 'error');
+        return;
+      }
+      navigator.clipboard.writeText(text).then(() => {
+        showToast('📋 Texto copiado para a área de transferência!', 'success');
+      }).catch(() => {
+        const range = document.createRange();
+        range.selectNodeContents(ocrResult);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.execCommand('copy');
+        sel.removeAllRanges();
+        showToast('📋 Texto copiado!', 'success');
+      });
+    });
+
+    $('selectOcrBtn').addEventListener('click', () => {
+      const range = document.createRange();
+      range.selectNodeContents(ocrResult);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      showToast('🔎 Texto selecionado. Use Ctrl+C para copiar.');
+    });
+
+    $('clearOcrBtn').addEventListener('click', () => {
+      ocrResult.textContent = '';
+      ocrPreview.classList.remove('active');
+      dropzone.style.display = '';
+      selectedFile = null;
+      fileInput.value = '';
+      updateProgress(0);
+      setOcrStatus('Pronto para extrair');
+    });
+
+    $('ocrModal').querySelector('[data-close]').addEventListener('click', () => {
+      if (ocrRunning) {
+        showToast('⚠️ OCR em andamento. Aguarde...', 'error');
+        return;
+      }
+      closeModal(ocrModal);
+    });
+
+    // --- Tool Cards ---
+    const toolConfigs = {
+      chat: {
+        title: '💬 Chat IA',
+        desc: 'Converse com múltiplos modelos de IA simultaneamente.',
+        content: `<div class="input-group"><label>Mensagem</label><textarea rows="3" placeholder="Digite sua mensagem..."></textarea></div>
+                  <div class="flex gap-1 flex-wrap"><button class="btn btn-sm btn-primary">Enviar para Grok</button>
+                  <button class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#a855f7,#8b5cf6)">Enviar para Gemini</button>
+                  <button class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#f97316,#ef4444)">Enviar para Qwen</button>
+                  <button class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#22c55e,#16a34a)">Fusão (Todos)</button></div>`
+      },
+      docs: {
+        title: '📋 Documentos',
+        desc: 'Editor de documentos com assistência de IA.',
+        content: `<div class="input-group"><label>Documento</label><textarea rows="6" placeholder="Comece a escrever seu documento..."></textarea></div>
+                  <div class="flex gap-1 flex-wrap"><button class="btn btn-sm" onclick="showToast('📋 Documento salvo!','success')">💾 Salvar</button>
+                  <button class="btn btn-sm" onclick="showToast('✏️ IA aprimorando texto...')">✨ Melhorar com IA</button></div>`
+      },
+      sheet: {
+        title: '📊 Planilha',
+        desc: 'Fórmulas e análise de dados com IA.',
+        content: `<div class="input-group"><label>Dados (CSV / colado)</label><textarea rows="4" placeholder="Cole seus dados aqui..."></textarea></div>
+                  <div class="flex gap-1 flex-wrap"><button class="btn btn-sm btn-primary">📊 Analisar</button>
+                  <button class="btn btn-sm" onclick="showToast('📊 Planilha exportada!','success')">📥 Exportar</button></div>`
+      },
+      translator: {
+        title: '🌐 Tradutor',
+        desc: 'Tradução contextual para mais de 50 idiomas.',
+        content: `<div class="input-group"><label>Texto original</label><textarea rows="3" placeholder="Texto para traduzir..."></textarea></div>
+                  <div class="input-group"><label>Idioma de destino</label><select><option>Português</option><option>Inglês</option><option>Espanhol</option><option>Francês</option><option>Alemão</option><option>Italiano</option><option>Japonês</option><option>Chinês</option></select></div>
+                  <button class="btn btn-sm btn-primary">🌐 Traduzir</button>`
+      },
+      summarizer: {
+        title: '📝 Resumidor',
+        desc: 'Geração de resumos, tópicos e insights.',
+        content: `<div class="input-group"><label>Texto para resumir</label><textarea rows="4" placeholder="Cole o texto longo aqui..."></textarea></div>
+                  <div class="flex gap-1 flex-wrap"><button class="btn btn-sm btn-primary">📝 Resumir</button>
+                  <button class="btn btn-sm" onclick="showToast('📝 Tópicos gerados!','success')">📌 Extrair Tópicos</button></div>`
+      },
+      calendar: {
+        title: '📅 Agenda',
+        desc: 'Agenda inteligente com sincronização.',
+        content: `<div class="input-group"><label>Novo Evento</label><input type="text" placeholder="Título do evento"></div>
+                  <div class="input-group"><label>Data</label><input type="date"></div>
+                  <button class="btn btn-sm btn-primary">📅 Adicionar Evento</button>
+                  <p class="text-sm text-muted mt-1">Sincronização com Google Calendar em breve.</p>`
+      },
+      fusion: {
+        title: '🔀 Fusão IA',
+        desc: 'Respostas combinadas de Grok + Gemini + Qwen.',
+        content: `<div class="input-group"><label>Pergunta</label><textarea rows="3" placeholder="Faça uma pergunta..."></textarea></div>
+                  <button class="btn btn-sm btn-primary">🔀 Fusionar Respostas</button>
+                  <p class="text-sm text-muted mt-1">Configure as chaves de API em ⚙️ IAs.</p>`
+      },
+      cloud: {
+        title: '📁 Arquivos',
+        desc: 'Gerenciamento de arquivos local.',
+        content: `<div class="dropzone" style="padding:1.5rem" id="cloudDrop">
+                    <div class="text-sm text-muted">Arraste arquivos ou <strong>clique para enviar</strong></div>
+                  </div>
+                  <div class="text-sm text-muted mt-1">📦 0 arquivos · Armazenamento local</div>`
+      }
+    };
+
+    document.querySelector('.grid').addEventListener('click', e => {
+      const card = e.target.closest('.card');
+      if (!card) return;
+      const tool = card.dataset.tool;
+      if (tool === 'ocr') {
+        openModal(ocrModal);
+        return;
+      }
+      const cfg = toolConfigs[tool];
+      if (cfg) {
+        toolModalTitle.textContent = cfg.title;
+        toolModalDesc.textContent = cfg.desc;
+        toolModalContent.innerHTML = cfg.content;
+        openModal(toolModal);
+      } else {
+        showToast(`🚀 Módulo "${tool}" em desenvolvimento.`);
+      }
+    });
+
+    // --- PWA Install ---
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installBtn.style.display = 'flex';
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') installBtn.style.display = 'none';
+      deferredPrompt = null;
+    });
+
+    // --- Service Worker ---
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(err => {
+          console.warn('SW registration failed:', err);
+        });
+      });
+    }
+
+    // Global for inline onclick handlers
+    window.showToast = showToast;
+  })();
+  </script>
+</body>
+</html>

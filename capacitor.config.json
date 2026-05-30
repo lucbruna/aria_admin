@@ -1,0 +1,10 @@
+{
+  "appId": "com.aria.admin",
+  "appName": "ARIA Admin",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "StatusBar": { "style": "DARK", "backgroundColor": "#0f172a" },
+    "SplashScreen": { "launchShowDuration": 0, "backgroundColor": "#0f172a" }
+  }
+}
