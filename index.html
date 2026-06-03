@@ -1,650 +1,879 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-  <meta name="description" content="ARIA Admin Ultra - Assistente Administrativa de Elite com IA Multi-Modelo e OCR">
-  <meta name="theme-color" content="#080d1a">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="ARIA Admin">
-  <meta name="mobile-web-app-capable" content="yes">
-  <link rel="manifest" href="manifest.json">
-  <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <title>ARIA Admin Ultra v3.0</title>
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-  <style>
-    :root {
-      --bg-deep: #080d1a; --bg-primary: #0c1322; --bg-secondary: #111827; --bg-card: rgba(17,24,39,0.8);
-      --text-primary: #f1f5f9; --text-secondary: #94a3b8; --text-muted: #64748b;
-      --accent: #06b6d4; --accent-hover: #22d3ee; --accent-dim: rgba(6,182,212,0.15);
-      --gradient: linear-gradient(135deg, #06b6d4, #3b82f6);
-      --success: #22c55e; --warning: #f59e0b; --error: #ef4444;
-      --border: rgba(148,163,184,0.12); --border-accent: rgba(6,182,212,0.3);
-      --radius-sm: 8px; --radius: 12px; --radius-lg: 20px;
-      --shadow: 0 8px 32px rgba(0,0,0,0.4); --shadow-sm: 0 4px 12px rgba(0,0,0,0.2);
-      --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      --safe-top: env(safe-area-inset-top); --safe-bottom: env(safe-area-inset-bottom);
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
-    body {
-      font-family: var(--font); background: var(--bg-deep); color: var(--text-primary);
-      line-height: 1.6; min-height: 100dvh; display: flex; flex-direction: column;
-      padding-top: var(--safe-top); padding-bottom: var(--safe-bottom);
-      background-image: radial-gradient(ellipse at 20% 50%, rgba(6,182,212,0.06) 0%, transparent 60%),
-                        radial-gradient(ellipse at 80% 20%, rgba(59,130,246,0.04) 0%, transparent 50%);
-    }
-    header {
-      background: rgba(12,19,34,0.85); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
-      padding: 0.75rem 1.5rem; display: flex; justify-content: space-between; align-items: center;
-      border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100;
-    }
-    .brand { display: flex; align-items: center; gap: 0.75rem; }
-    .brand-icon {
-      width: 36px; height: 36px; border-radius: 10px;
-      background: var(--gradient); display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 1.1rem; color: #fff;
-    }
-    .brand h1 { font-size: 1.05rem; font-weight: 700; letter-spacing: -0.02em; }
-    .brand h1 span { color: var(--accent); }
-    .badge { font-size: 0.65rem; background: var(--accent-dim); color: var(--accent); padding: 0.15rem 0.5rem; border-radius: 99px; border: 1px solid var(--border-accent); font-weight: 600; letter-spacing: 0.03em; }
-    .header-actions { display: flex; gap: 0.5rem; align-items: center; }
-    .btn {
-      background: var(--bg-card); color: var(--text-primary); border: 1px solid var(--border);
-      padding: 0.5rem 1rem; border-radius: var(--radius); cursor: pointer; font-weight: 500;
-      font-size: 0.85rem; font-family: var(--font); transition: all 0.2s ease; min-height: 40px;
-      display: inline-flex; align-items: center; gap: 0.4rem;
-    }
-    .btn:hover { border-color: var(--border-accent); background: rgba(17,24,39,0.95); }
-    .btn:active { transform: scale(0.97); }
-    .btn-primary {
-      background: var(--gradient); color: #fff; border: none;
-      box-shadow: 0 4px 16px rgba(6,182,212,0.3);
-    }
-    .btn-primary:hover { box-shadow: 0 6px 24px rgba(6,182,212,0.45); }
-    .btn-ghost { background: transparent; border-color: transparent; }
-    .btn-sm { padding: 0.35rem 0.75rem; font-size: 0.8rem; min-height: 32px; }
-    main { flex: 1; padding: 1.5rem; max-width: 1200px; margin: 0 auto; width: 100%; }
-    .section-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 1rem; font-weight: 600; }
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 1rem;
-      margin-bottom: 2rem;
-    }
-    .card {
-      background: var(--bg-card); border-radius: var(--radius-lg);
-      border: 1px solid var(--border); padding: 1.25rem; cursor: pointer;
-      transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
-      display: flex; flex-direction: column; gap: 0.5rem; text-align: left;
-      position: relative; overflow: hidden;
-    }
-    .card::before {
-      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-      background: var(--gradient); opacity: 0; transition: opacity 0.3s ease;
-    }
-    .card:hover { border-color: var(--border-accent); transform: translateY(-2px); box-shadow: var(--shadow); }
-    .card:hover::before { opacity: 1; }
-    .card:active { transform: translateY(0) scale(0.98); }
-    .card-icon { font-size: 1.6rem; line-height: 1; }
-    .card-title { font-weight: 600; font-size: 0.9rem; }
-    .card-desc { color: var(--text-secondary); font-size: 0.78rem; line-height: 1.4; }
-    .card-status { font-size: 0.7rem; color: var(--text-muted); margin-top: auto; }
-
-    .card-featured {
-      grid-column: span 2; background: linear-gradient(135deg, rgba(6,182,212,0.08), rgba(59,130,246,0.05));
-      border-color: var(--border-accent);
-    }
-
-    /* Modals */
-    .modal-overlay {
-      position: fixed; inset: 0; z-index: 200;
-      background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      display: none; align-items: center; justify-content: center; padding: 1rem;
-      animation: fadeIn 0.2s ease;
-    }
-    .modal-overlay.active { display: flex; }
-    .modal {
-      background: var(--bg-secondary); border: 1px solid var(--border);
-      border-radius: var(--radius-lg); width: 100%; max-width: 560px; max-height: 90vh;
-      display: flex; flex-direction: column; box-shadow: var(--shadow);
-      animation: scaleIn 0.25s cubic-bezier(0.4,0,0.2,1);
-    }
-    .modal.wide { max-width: 720px; }
-    .modal-header {
-      padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border);
-      display: flex; justify-content: space-between; align-items: center;
-    }
-    .modal-header h2 { font-size: 1.05rem; font-weight: 700; }
-    .modal-body { padding: 1.5rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 1rem; }
-    .modal-footer {
-      padding: 1rem 1.5rem; border-top: 1px solid var(--border);
-      display: flex; justify-content: flex-end; gap: 0.75rem;
-    }
-    .close-modal {
-      background: transparent; border: none; color: var(--text-muted); cursor: pointer;
-      font-size: 1.5rem; line-height: 1; padding: 0.25rem; transition: color 0.2s;
-    }
-    .close-modal:hover { color: var(--text-primary); }
-    .input-group { display: flex; flex-direction: column; gap: 0.35rem; }
-    .input-group label { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
-    .input-group input, .input-group textarea, .input-group select {
-      width: 100%; padding: 0.65rem 0.85rem; border-radius: var(--radius-sm);
-      border: 1px solid var(--border); background: var(--bg-deep); color: var(--text-primary);
-      font-size: 0.9rem; font-family: var(--font); transition: border-color 0.2s; min-height: 42px;
-    }
-    .input-group input:focus, .input-group textarea:focus, .input-group select:focus {
-      outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim);
-    }
-    .input-group textarea { min-height: 80px; resize: vertical; font-family: 'JetBrains Mono', 'Fira Code', monospace; }
-
-    /* OCR */
-    .dropzone {
-      border: 2px dashed var(--border); border-radius: var(--radius-lg);
-      padding: 2.5rem 1.5rem; text-align: center; cursor: pointer;
-      transition: all 0.3s ease; background: rgba(6,182,212,0.03);
-    }
-    .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-dim); }
-    .dropzone-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
-    .dropzone-text { color: var(--text-secondary); font-size: 0.9rem; }
-    .dropzone-text strong { color: var(--accent); }
-    .ocr-preview { display: none; flex-direction: column; gap: 1rem; }
-    .ocr-preview.active { display: flex; }
-    .ocr-preview img { max-width: 100%; max-height: 300px; border-radius: var(--radius-sm); object-fit: contain; background: var(--bg-deep); }
-    .ocr-result {
-      background: var(--bg-deep); border: 1px solid var(--border); border-radius: var(--radius-sm);
-      padding: 1rem; min-height: 120px; max-height: 300px; overflow-y: auto;
-      font-family: 'JetBrains Mono', 'Fira Code', monospace; font-size: 0.85rem; line-height: 1.6;
-      white-space: pre-wrap; word-break: break-word; user-select: text;
-    }
-    .ocr-result:empty::before { content: 'Aguardando extração...'; color: var(--text-muted); }
-    .ocr-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-    .spinner {
-      display: inline-block; width: 18px; height: 18px; border: 2px solid var(--border);
-      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.6s linear infinite;
-    }
-    .progress-bar {
-      height: 4px; background: var(--border); border-radius: 99px; overflow: hidden;
-    }
-    .progress-bar-fill {
-      height: 100%; background: var(--gradient); border-radius: 99px;
-      transition: width 0.3s ease; width: 0%;
-    }
-
-    /* Toast */
-    #toast-container { position: fixed; bottom: calc(1.5rem + var(--safe-bottom)); right: 1.5rem; z-index: 300; display: flex; flex-direction: column; gap: 0.5rem; pointer-events: none; }
-    .toast {
-      background: rgba(17,24,39,0.95); backdrop-filter: blur(12px);
-      padding: 0.75rem 1.25rem; border-radius: var(--radius-sm);
-      border: 1px solid var(--border); border-left: 3px solid var(--accent);
-      animation: slideIn 0.3s ease; max-width: 360px; font-size: 0.85rem;
-      box-shadow: var(--shadow); pointer-events: auto;
-    }
-    .toast.success { border-left-color: var(--success); }
-    .toast.error { border-left-color: var(--error); }
-
-    /* PWA Install */
-    #installBtn { display: none; position: fixed; bottom: calc(1.5rem + var(--safe-bottom)); left: 1.5rem; z-index: 150; }
-
-    /* Status indicator */
-    .status-dot {
-      display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 0.4rem;
-    }
-    .status-dot.online { background: var(--success); box-shadow: 0 0 8px rgba(34,197,94,0.4); }
-
-    /* Animations */
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes scaleIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
-    @keyframes spin { to { transform: rotate(360deg); } }
-
-    .hidden { display: none !important; }
-    .mt-1 { margin-top: 0.5rem; }
-    .mb-1 { margin-bottom: 0.5rem; }
-    .gap-1 { gap: 0.5rem; }
-    .flex { display: flex; }
-    .flex-wrap { flex-wrap: wrap; }
-    .items-center { align-items: center; }
-    .justify-between { justify-content: space-between; }
-    .text-center { text-align: center; }
-    .text-sm { font-size: 0.8rem; }
-    .text-muted { color: var(--text-muted); }
-
-    @media (max-width: 640px) {
-      header { padding: 0.6rem 1rem; }
-      .brand h1 { font-size: 0.9rem; }
-      main { padding: 1rem; }
-      .grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 0.75rem; }
-      .card { padding: 1rem; }
-      .card-featured { grid-column: span 1; }
-      .modal { max-width: 100%; margin: 0.5rem; max-height: 85vh; }
-      .modal-body { padding: 1rem; }
-      .dropzone { padding: 1.5rem 1rem; }
-    }
-  </style>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover,user-scalable=no"/>
+<meta name="theme-color" content="#050d14"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="ARIA Ultra"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<title>ARIA Admin Ultra</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='36' fill='%2302080f'/><text x='96' y='128' font-size='110' text-anchor='middle'>🧠</text></svg>"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#02080f;color:#f0f8ff;font-family:'Inter','Segoe UI',system-ui,sans-serif}
+:root{--cyan:#00e5ff;--cyan2:#00bcd4;--blue:#2979ff;--blue2:#448aff;--purple:#d500f9;--purple2:#aa00ff;--green:#00e676;--green2:#69f0ae;--orange:#ff9100;--orange2:#ffab40;--pink:#f50057;--pink2:#ff4081;--yellow:#ffd740;--red:#ff1744;--teal:#1de9b6;--bg0:#02080f;--bg1:#050d16;--bg2:#081526;--bg3:#0c1e35;--bg4:#112440;--border:#1a3450;--border2:#224466;--text:#f0f8ff;--text2:#c8e0f4;--text3:#8ab8d8;--muted:#5080a0;--r:10px;--r2:14px;--safe-bottom:env(safe-area-inset-bottom,0px)}
+[data-theme="light"]{--bg0:#f0f4f8;--bg1:#e8edf2;--bg2:#dce3eb;--bg3:#d0d9e3;--bg4:#c4cfdb;--border:#b0bcc8;--border2:#9aabc0;--text:#0a1628;--text2:#1a2a44;--text3:#405570;--muted:#7088a0}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:var(--bg1)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+input,textarea,select{font-family:inherit;font-size:14px;background:var(--bg3);border:1.5px solid var(--border2);border-radius:var(--r);color:var(--text);padding:10px 14px;width:100%;outline:none;transition:border-color .2s,box-shadow .2s;caret-color:var(--cyan)}
+input::placeholder,textarea::placeholder{color:var(--muted)}
+input:focus,textarea:focus,select:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #00e5ff18}
+textarea{resize:vertical;min-height:72px;line-height:1.6}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:var(--r);font-weight:700;font-size:13px;transition:all .15s;white-space:nowrap}
+button:hover{filter:brightness(1.1)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.3;cursor:not-allowed;transform:none;filter:none}
+select option{background:var(--bg2);color:var(--text)}
+.btn-cyan{background:linear-gradient(135deg,#00e5ff,#2979ff);color:#001a26;box-shadow:0 2px 12px #00e5ff40}
+.btn-green{background:linear-gradient(135deg,#00e676,#1de9b6);color:#001a0e;box-shadow:0 2px 12px #00e67640}
+.btn-purple{background:linear-gradient(135deg,#d500f9,#aa00ff);color:#fff;box-shadow:0 2px 12px #d500f940}
+.btn-orange{background:linear-gradient(135deg,#ff9100,#ffd740);color:#1a0d00;box-shadow:0 2px 12px #ff910040}
+.btn-pink{background:linear-gradient(135deg,#f50057,#ff4081);color:#fff;box-shadow:0 2px 12px #f5005740}
+.btn-ghost{background:var(--bg4);color:var(--text2);border:1.5px solid var(--border2)}
+.btn-ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn-xs{padding:4px 9px;font-size:11px}
+#app{display:flex;flex-direction:column;height:100%;background:var(--bg0)}
+#header{background:linear-gradient(90deg,var(--bg1),var(--bg2),var(--bg1));border-bottom:1.5px solid var(--border);padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;flex-shrink:0}
+#logo-icon{font-size:28px;animation:floatGlow 3s ease-in-out infinite}
+#logo-name{font-size:19px;font-weight:900;background:linear-gradient(135deg,#00e5ff,#2979ff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+#logo-sub{color:var(--text3);font-size:10px}
+#tabs{background:var(--bg1);border-bottom:1.5px solid var(--border);display:flex;overflow-x:auto;flex-shrink:0;gap:2px}
+#tabs::-webkit-scrollbar{display:none}
+.tab-btn{background:none;border:none;border-bottom:2.5px solid transparent;color:var(--text3);padding:11px 14px;font-size:12px;font-weight:500;white-space:nowrap;border-radius:0;transition:all .2s}
+.tab-btn:hover{color:var(--text2)}
+.tab-btn.active{color:var(--cyan);border-bottom-color:var(--cyan);font-weight:700;text-shadow:0 0 12px #00e5ff66}
+#content{flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch}
+#statusbar{background:var(--bg1);border-top:1.5px solid var(--border);padding:6px 16px;padding-bottom:calc(6px + var(--safe-bottom));display:flex;gap:14px;align-items:center;font-size:11px;flex-shrink:0}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);display:inline-block;margin-right:5px;box-shadow:0 0 6px var(--green);animation:pulse 2s infinite}
+.card{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r2);padding:14px}
+.card-glow{border-color:var(--cyan);box-shadow:0 0 16px #00e5ff18}
+.card-dashed{background:var(--bg2);border:2px dashed var(--border2);border-radius:var(--r2);padding:24px;text-align:center;cursor:pointer;transition:border-color .2s,background .2s}
+.card-dashed:hover{border-color:var(--cyan);background:var(--bg3)}
+.row{display:flex;gap:8px;align-items:center}
+.row-wrap{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:10px}
+.flex1{flex:1}
+.sep{height:1px;background:var(--border);margin:4px 0}
+.stat-card{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r2);padding:14px 16px;text-align:center}
+.stat-val{font-size:24px;font-weight:900;line-height:1}
+.stat-lbl{font-size:11px;color:var(--text3);margin-top:4px;font-weight:500}
+.sec-title{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--text3);margin-bottom:8px}
+.db-chart{background:var(--bg3);border-radius:var(--r);padding:12px;margin-bottom:8px}
+.db-bar{height:24px;border-radius:4px;background:var(--bg4);overflow:hidden;margin-bottom:3px}
+.db-fill{height:100%;border-radius:4px;transition:width .6s ease;min-width:2px}
+#toasts{position:fixed;top:16px;right:12px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{background:var(--bg3);border-radius:12px;padding:10px 16px;font-size:13px;font-weight:600;animation:toastIn .3s cubic-bezier(.175,.885,.32,1.275);box-shadow:0 4px 24px #000;max-width:280px}
+@keyframes toastIn{from{transform:translateX(40px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes floatGlow{0%,100%{transform:translateY(0);filter:drop-shadow(0 0 8px #00e5ff88)}50%{transform:translateY(-3px);filter:drop-shadow(0 0 16px #00e5ffcc)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.spin{display:inline-block;animation:spin 1s linear infinite}
+.fade-in{animation:fadeIn .3s ease}
+.chip{background:var(--bg4);border:1.5px solid var(--border2);border-radius:20px;padding:4px 12px;font-size:12px;color:var(--text2);font-weight:600}
+.chip-file{background:var(--bg3);border:1.5px solid var(--border2);border-radius:8px;padding:5px 11px;display:flex;gap:6px;align-items:center;font-size:12px;color:var(--text2)}
+.tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.tpl-card{background:var(--bg3);border:1.5px solid var(--border2);border-radius:var(--r2);padding:14px;text-align:center;cursor:pointer;transition:all .2s}
+.tpl-card:hover{border-color:var(--cyan);transform:translateY(-2px);box-shadow:0 4px 16px #00e5ff22}
+.tpl-card .icon{font-size:32px;margin-bottom:6px}
+.tpl-card .name{font-size:13px;font-weight:700;color:var(--text2)}
+.tpl-card .desc{font-size:10px;color:var(--muted);margin-top:3px}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th{background:var(--bg3);color:var(--cyan);padding:8px 10px;border:1px solid var(--border);font-weight:700;font-size:11px;white-space:nowrap;text-transform:uppercase;letter-spacing:.5px}
+td{border:1px solid var(--border);padding:4px 6px}
+td input{background:transparent;border:none;color:var(--text);min-width:80px;font-size:13px;padding:3px 4px;width:100%}
+.ag-item{border-left:3px solid;border-radius:var(--r);padding:11px 14px;margin-bottom:9px;position:relative}
+.ag-badge{display:inline-block;font-size:10px;padding:3px 9px;border-radius:20px;font-weight:700}
+.ag-urgent{animation:urgentPulse 1.5s infinite}
+@keyframes urgentPulse{0%,100%{box-shadow:0 0 0 0 #ff910044}50%{box-shadow:0 0 0 6px transparent}}
+#ocr-output{background:var(--bg1);border:1.5px solid var(--border2);border-radius:var(--r2);padding:14px;font-family:'Consolas',monospace;font-size:13px;color:var(--text);white-space:pre-wrap;min-height:180px;line-height:1.8}
+.doc-result-box{background:var(--bg1);border:1.5px solid var(--border2);border-radius:var(--r2);padding:16px;font-family:'Georgia',serif;font-size:14px;color:var(--text);white-space:pre-wrap;max-height:380px;overflow-y:auto;line-height:1.9}
+#sig-canvas{background:#fff;border-radius:var(--r);border:2px solid var(--border2);cursor:crosshair;display:block;width:100%;height:180px;touch-action:none}
+.pomo-circle{width:240px;height:240px;border-radius:50%;margin:20px auto;display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;background:conic-gradient(var(--cyan) var(--pomo-progress,0%),var(--bg3) 0%)}
+.pomo-inner{width:210px;height:210px;border-radius:50%;background:var(--bg1);display:flex;align-items:center;justify-content:center;flex-direction:column}
+.pomo-time{font-size:56px;font-weight:900;color:var(--text);font-family:'Consolas',monospace;line-height:1}
+.agent-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.agent-card{background:var(--bg2);border:1.5px solid var(--border);border-radius:var(--r2);padding:14px;text-align:center;cursor:pointer;transition:all .25s}
+.agent-card:hover{border-color:var(--cyan);transform:translateY(-3px);box-shadow:0 6px 20px #00e5ff33}
+.qr-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.qr-wrap canvas{border-radius:12px;border:2px solid var(--border2);background:#fff;padding:8px}
+.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media(max-width:600px){#content{padding:10px}.tab-btn{padding:11px 10px;font-size:11px}.kanban{grid-template-columns:1fr}.pomo-circle{width:200px;height:200px}.pomo-inner{width:170px;height:170px}.pomo-time{font-size:44px}}
+#firebase-modal,#key-modal{display:none;position:fixed;inset:0;background:#000000cc;z-index:9998;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px)}
+#firebase-modal.open,#key-modal.open{display:flex}
+.modal-box{background:var(--bg2);border:1.5px solid var(--cyan);border-radius:20px;padding:24px;width:100%;max-width:420px;box-shadow:0 0 40px #00e5ff22}
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand">
-      <div class="brand-icon">A</div>
-      <h1>ARIA <span>Admin</span></h1>
-      <span class="badge">Ultra v3</span>
-    </div>
-    <div class="header-actions">
-      <span class="text-sm text-muted items-center flex"><span class="status-dot online"></span>Online</span>
-      <button class="btn btn-sm" id="openSettings" aria-label="Configurar IAs">⚙️ IAs</button>
-    </div>
-  </header>
-
-  <main>
-    <div class="section-title">Ferramentas Principais</div>
-    <div class="grid" role="region" aria-label="Ferramentas principais">
-      <button class="card" data-tool="chat"><span class="card-icon">💬</span><span class="card-title">Chat IA</span><span class="card-desc">Multi-modelo com memória contextual.</span></button>
-      <button class="card" data-tool="docs"><span class="card-icon">📋</span><span class="card-title">Documentos</span><span class="card-desc">Editor inteligente com IA.</span></button>
-      <button class="card card-featured" data-tool="ocr"><span class="card-icon">🔍</span><span class="card-title">OCR Premium</span><span class="card-desc">Extração de texto de imagens e PDFs com alta precisão. Selecione e copie.</span></button>
-      <button class="card" data-tool="sheet"><span class="card-icon">📊</span><span class="card-title">Planilha</span><span class="card-desc">Fórmulas e análise automatizada.</span></button>
-      <button class="card" data-tool="translator"><span class="card-icon">🌐</span><span class="card-title">Tradutor</span><span class="card-desc">Tradução contextual +50 idiomas.</span></button>
-      <button class="card" data-tool="summarizer"><span class="card-icon">📝</span><span class="card-title">Resumidor</span><span class="card-desc">Resumos e insights automáticos.</span></button>
-      <button class="card" data-tool="calendar"><span class="card-icon">📅</span><span class="card-title">Agenda</span><span class="card-desc">Sincronização inteligente.</span></button>
-      <button class="card" data-tool="fusion"><span class="card-icon">🔀</span><span class="card-title">Fusão IA</span><span class="card-desc">Respostas combinadas de modelos.</span></button>
-      <button class="card" data-tool="cloud"><span class="card-icon">📁</span><span class="card-title">Arquivos</span><span class="card-desc">0 docs · Armazenamento local.</span></button>
-    </div>
-  </main>
-
-  <!-- Settings Modal -->
-  <div class="modal-overlay" id="settingsModal">
-    <div class="modal">
-      <div class="modal-header"><h2>⚙️ Chaves de API</h2><button class="close-modal" data-close>&times;</button></div>
-      <div class="modal-body">
-        <p class="text-sm text-muted">Configure suas chaves de API para Grok, Gemini e Qwen. Claude é integrado nativamente.</p>
-        <div class="input-group"><label for="key-grok">Grok API Key</label><input type="password" id="key-grok" autocomplete="off" placeholder="xai-..."></div>
-        <div class="input-group"><label for="key-gemini">Gemini API Key</label><input type="password" id="key-gemini" autocomplete="off" placeholder="AIza..."></div>
-        <div class="input-group"><label for="key-qwen">Qwen API Key</label><input type="password" id="key-qwen" autocomplete="off" placeholder="sk-..."></div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn" data-close>Cancelar</button>
-        <button class="btn btn-primary" id="saveKeys">💾 Salvar</button>
-      </div>
-    </div>
+<div id="app">
+  <div id="header"><div style="display:flex;align-items:center;gap:10px"><div id="logo-icon">🧠</div><div><div id="logo-name">ARIA Admin Ultra</div><div id="logo-sub">Assistente Administrativa de Elite</div></div></div>
+  <div class="flex1"></div><button class="btn-ghost btn-sm" onclick="toggleTheme()" style="font-size:16px;padding:8px 10px" title="Tema">🌓</button>
+  <button class="btn-ghost btn-sm" onclick="openKeyModal()" style="font-size:16px;padding:8px 10px" title="Config">⚙️</button>
+  <div id="hclock" style="color:var(--text3);font-size:11px;font-weight:500"></div></div>
+  <div id="tabs">
+    <button class="tab-btn active" data-tab="dashboard">📊 Dashboard</button>
+    <button class="tab-btn" data-tab="chat">💬 Chat IA</button>
+    <button class="tab-btn" data-tab="docs">📋 Documentos</button>
+    <button class="tab-btn" data-tab="ocr">🔍 OCR</button>
+    <button class="tab-btn" data-tab="sheet">📊 Planilha</button>
+    <button class="tab-btn" data-tab="agenda">📅 Agenda</button>
+    <button class="tab-btn" data-tab="notes">📝 Notas</button>
+    <button class="tab-btn" data-tab="fusion">🔀 Fusão</button>
+    <button class="tab-btn" data-tab="translator">🌐 Tradutor</button>
+    <button class="tab-btn" data-tab="currency">💱 Moedas</button>
+    <button class="tab-btn" data-tab="validator">🆔 Validador</button>
+    <button class="tab-btn" data-tab="calc">💰 Cálculos</button>
+    <button class="tab-btn" data-tab="tasks">✅ Tarefas</button>
+    <button class="tab-btn" data-tab="pomodoro">⏱️ Pomodoro</button>
+    <button class="tab-btn" data-tab="qrcode">📱 QR Code</button>
+    <button class="tab-btn" data-tab="audio">🎙️ Áudio</button>
+    <button class="tab-btn" data-tab="charts">📊 Gráficos</button>
+    <button class="tab-btn" data-tab="agents">🤖 Agentes</button>
+    <button class="tab-btn" data-tab="gcal">📅 Google Cal</button>
+    <button class="tab-btn" data-tab="summarizer">📝 Resumidor</button>
+    <button class="tab-btn" data-tab="files">📁 Arquivos</button>
+    <button class="tab-btn" data-tab="assine">✍️ Assine</button>
   </div>
-
-  <!-- OCR Modal -->
-  <div class="modal-overlay" id="ocrModal">
-    <div class="modal wide">
-      <div class="modal-header"><h2>🔍 OCR Premium</h2><button class="close-modal" data-close>&times;</button></div>
-      <div class="modal-body">
-        <p class="text-sm text-muted">Arraste uma imagem ou clique para selecionar. O texto extraído pode ser selecionado e copiado.</p>
-
-        <div class="dropzone" id="dropzone">
-          <div class="dropzone-icon">📄</div>
-          <div class="dropzone-text">Arraste uma imagem aqui ou <strong>clique para selecionar</strong></div>
-          <div class="text-sm text-muted mt-1">Formatos: PNG, JPG, WEBP, BMP</div>
-          <input type="file" id="fileInput" accept="image/*" style="display:none">
-        </div>
-
-        <div class="ocr-preview" id="ocrPreview">
-          <img id="ocrImage" alt="Preview">
-          <div class="progress-bar" id="progressBar"><div class="progress-bar-fill" id="progressFill"></div></div>
-          <div class="flex items-center justify-between">
-            <span class="text-sm text-muted" id="ocrStatus">Pronto para extrair</span>
-            <button class="btn btn-sm btn-primary" id="extractBtn">🔍 Extrair Texto</button>
-          </div>
-          <div class="input-group">
-            <label>Texto Extraído</label>
-            <div class="ocr-result" id="ocrResult" contenteditable="false"></div>
-          </div>
-          <div class="ocr-actions">
-            <button class="btn btn-sm" id="copyOcrBtn">📋 Copiar</button>
-            <button class="btn btn-sm" id="selectOcrBtn">🔎 Selecionar Tudo</button>
-            <button class="btn btn-sm" id="clearOcrBtn">🗑️ Limpar</button>
-          </div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn" data-close>Fechar</button>
-      </div>
-    </div>
+  <div id="content" class="fade-in"></div>
+  <div id="statusbar"><span><span class="status-dot"></span><span style="color:var(--green);font-weight:600">Online</span></span>
+    <span id="sb-ai" style="color:var(--cyan);font-weight:600"></span>
+    <span id="sb-docs" style="color:var(--text3)">📄 0 docs</span>
+    <div class="flex1"></div>
+    <span style="color:var(--text3);font-size:10px">ARIA Ultra v3.0</span>
   </div>
+</div>
+<div id="toasts"></div>
+<div id="key-modal"><div class="modal-box col"><h3 style="color:var(--cyan)">🔑 Chaves de API</h3>
+<label style="color:var(--text2);font-size:12px">Gemini API Key</label><input id="key-gemini" placeholder="AIza..."/>
+<label style="color:var(--text2);font-size:12px">Grok (xAI) API Key</label><input id="key-grok" placeholder="xai-..."/>
+<label style="color:var(--text2);font-size:12px">Qwen (DashScope) API Key</label><input id="key-qwen" placeholder="sk-..."/>
+<div class="row"><button class="btn-cyan" onclick="saveKeys()">Salvar</button><button class="btn-ghost" onclick="closeKeyModal()">Fechar</button></div></div></div>
+<script>const uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const fmt=d=>new Date(d).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
+const fmtT=d=>new Date(d).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const save=(k,v)=>{localStorage.setItem(k,JSON.stringify(v));return v;};
+const load=(k,def)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):def;}catch{return def;}};
+let state=load('aria_state',{tab:'dashboard',provider:'gemini',chatHistory:[],savedFiles:[],agenda:[],sheetData:[['Item','Qtd','Valor','Total','Status'],['','','','',''],['','','','',''],['','','','',''],['','','','','']],ocrText:'',notes:[],tasks:[{id:'t1',title:'Exemplo de tarefa',status:'todo'}],fusResult:'',docResult:'',docType:'oficio',docDesc:'',transResult:'',transFrom:'auto',transTo:'pt',sumResult:'',sumText:'',notesView:null,fileView:null,activity:[],pomoSeconds:1500,pomoActive:false,currencies:{},audioRec:null,lastDocId:0,taskId:1});
+let apiKeys=load('aria_keys',{gemini:'',grok:'',qwen:''});
+let pomoInterval=null;
 
-  <!-- Generic Tool Modal -->
-  <div class="modal-overlay" id="toolModal">
-    <div class="modal">
-      <div class="modal-header"><h2 id="toolModalTitle">Ferramenta</h2><button class="close-modal" data-close>&times;</button></div>
-      <div class="modal-body" id="toolModalBody">
-        <p class="text-sm text-muted" id="toolModalDesc">Conteúdo da ferramenta.</p>
-        <div id="toolModalContent"></div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn" data-close>Fechar</button>
-      </div>
-    </div>
-  </div>
+const _savedTheme=localStorage.getItem('aria_theme')||'dark';
+document.documentElement.setAttribute('data-theme',_savedTheme);
+function toggleTheme(){const n=document.documentElement.getAttribute('data-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-theme',n);localStorage.setItem('aria_theme',n);toast('Tema '+(n==='light'?'claro':'escuro'));}
+function toast(m,c){const d=document.createElement('div');d.className='toast';d.textContent=m;if(c)d.style.borderLeft='4px solid '+c;document.getElementById('toasts').appendChild(d);setTimeout(()=>{d.style.animation='toastIn .3s ease reverse';setTimeout(()=>d.remove(),300);},3000);}
+function addAct(icon,detail){state.activity.unshift({icon,detail,time:Date.now()});if(state.activity.length>50)state.activity.pop();}
+function tickClock(){const e=document.getElementById('hclock');if(e)e.textContent=new Date().toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});}
+setInterval(tickClock,15000);tickClock();
+function openKeyModal(){document.getElementById('key-modal').classList.add('open');document.getElementById('key-gemini').value=apiKeys.gemini||'';document.getElementById('key-grok').value=apiKeys.grok||'';document.getElementById('key-qwen').value=apiKeys.qwen||'';}
+function closeKeyModal(){document.getElementById('key-modal').classList.remove('open');}
+function saveKeys(){apiKeys={gemini:document.getElementById('key-gemini').value,grok:document.getElementById('key-grok').value,qwen:document.getElementById('key-qwen').value};localStorage.setItem('aria_keys',JSON.stringify(apiKeys));toast('Chaves salvas ✓','var(--green)');closeKeyModal();}
 
-  <div id="toast-container" aria-live="polite"></div>
-  <button class="btn btn-primary" id="installBtn">📲 Instalar App</button>
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    state.tab=btn.dataset.tab;
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    const c=document.getElementById('content');
+    c.classList.remove('fade-in');void c.offsetWidth;c.classList.add('fade-in');
+    render();
+  });
+});
 
-  <script>
-  (() => {
-    'use strict';
+function persist(){save('aria_state',state);}
+function updateStatus(){document.getElementById('sb-docs').textContent='📄 '+state.savedFiles.length+' docs';persist();}
 
-    // --- DOM refs ---
-    const $ = id => document.getElementById(id);
-    const modalOverlays = document.querySelectorAll('.modal-overlay');
-    const toastContainer = $('toast-container');
-    const installBtn = $('installBtn');
-    let deferredPrompt;
+function render(){
+  const c=document.getElementById('content');
+  const t=state.tab;
+  if(t==='dashboard')c.innerHTML=renderDashboard();
+  else if(t==='chat')c.innerHTML=renderChat();
+  else if(t==='docs')c.innerHTML=renderDocs();
+  else if(t==='ocr')c.innerHTML=renderOCR();
+  else if(t==='sheet')c.innerHTML=renderSheet();
+  else if(t==='agenda')c.innerHTML=renderAgenda();
+  else if(t==='notes')c.innerHTML=renderNotes();
+  else if(t==='fusion')c.innerHTML=renderFusion();
+  else if(t==='translator')c.innerHTML=renderTranslator();
+  else if(t==='currency')c.innerHTML=renderCurrency();
+  else if(t==='summarizer')c.innerHTML=renderSummarizer();
+  else if(t==='files')c.innerHTML=renderFiles();
+  else if(t==='validator')c.innerHTML=renderValidator();
+  else if(t==='calc')c.innerHTML=renderCalc();
+  else if(t==='tasks')c.innerHTML=renderTasks();
+  else if(t==='pomodoro')c.innerHTML=renderPomodoro();
+  else if(t==='qrcode')c.innerHTML=renderQRCode();
+  else if(t==='audio')c.innerHTML=renderAudio();
+  else if(t==='charts')c.innerHTML=renderCharts();
+  else if(t==='agents')c.innerHTML=renderAgents();
+  else if(t==='gcal')c.innerHTML=renderGCal();
+  else if(t==='assine')c.innerHTML=renderAssine();
+  updateStatus();
+}
 
-    // Settings
-    const settingsModal = $('settingsModal');
-    const inputs = {
-      grok: $('key-grok'),
-      gemini: $('key-gemini'),
-      qwen: $('key-qwen')
+function renderDashboard(){
+  const totalDocs=state.savedFiles.length;
+  const totalChat=state.chatHistory.length;
+  const totalAgenda=state.agenda.length;
+  const totalTasks=state.tasks.length;
+  const typeCount={};state.savedFiles.forEach(f=>{typeCount[f.type]=(typeCount[f.type]||0)+1;});
+  const maxType=Math.max(...Object.values(typeCount),1);
+  const upcoming=state.agenda.filter(e=>new Date(e.date)>Date.now()).sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,4);
+  return '<div class="col">'+
+    '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">'+
+      '<div class="stat-card" style="border-color:var(--cyan)"><div class="stat-val" style="color:var(--cyan)">'+totalDocs+'</div><div class="stat-lbl">Documentos</div></div>'+
+      '<div class="stat-card" style="border-color:var(--green)"><div class="stat-val" style="color:var(--green)">'+totalChat+'</div><div class="stat-lbl">Mensagens</div></div>'+
+      '<div class="stat-card" style="border-color:var(--purple)"><div class="stat-val" style="color:var(--purple)">'+totalAgenda+'</div><div class="stat-lbl">Eventos</div></div>'+
+      '<div class="stat-card" style="border-color:var(--orange)"><div class="stat-val" style="color:var(--orange)">'+totalTasks+'</div><div class="stat-lbl">Tarefas</div></div>'+
+    '</div>'+
+    '<div><div class="sec-title">📌 Atividade</div><div style="max-height:120px;overflow-y:auto;background:var(--bg2);border-radius:var(--r);padding:8px">'+
+      (state.activity.length===0?'<div style="color:var(--muted);font-size:12px;text-align:center;padding:10px">Nenhuma atividade</div>':
+      state.activity.slice(0,8).map(a=>'<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);font-size:12px"><span>'+(a.icon||'📌')+'</span><span style="color:var(--text2);flex:1">'+esc(a.detail)+'</span><span style="color:var(--muted);font-size:10px">'+fmt(a.time)+'</span></div>').join(''))+
+    '</div></div>'+
+    '<div><div class="sec-title">📊 Docs por Tipo</div><div class="db-chart">'+
+      (Object.keys(typeCount).length===0?'<div style="color:var(--muted);text-align:center;padding:10px">Nenhum documento</div>':
+      Object.entries(typeCount).map(([t,c])=>'<div style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:2px"><span style="color:var(--text2)">📄 '+t.charAt(0).toUpperCase()+t.slice(1)+'</span><span style="color:var(--text);font-weight:700">'+c+'</span></div><div class="db-bar"><div class="db-fill" style="width:'+Math.round(c/maxType*100)+'%;background:var(--cyan)"></div></div></div>').join(''))+
+    '</div></div>'+
+    (upcoming.length?'<div><div class="sec-title">📅 Próximos</div>'+upcoming.map(e=>'<div style="border-left:3px solid '+(e.color||'var(--cyan)')+';padding:8px 12px;margin-bottom:6px;background:var(--bg2);border-radius:var(--r)"><div style="color:'+(e.color||'var(--cyan)')+';font-weight:700;font-size:13px">'+esc(e.title)+'</div><div style="color:var(--text3);font-size:11px">📅 '+fmt(e.date)+' às '+fmtT(e.date)+'</div></div>').join('')+'</div>':'')+
+    '<div class="card" style="border-color:var(--cyan)"><div class="sec-title" style="color:var(--cyan)">🔄 Atalhos</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">'+
+      [['docs','📋','Documentos','var(--cyan)'],['chat','💬','Chat IA','var(--green)'],['agenda','📅','Agenda','var(--purple)'],['ocr','🔍','OCR','var(--orange)'],['tasks','✅','Tarefas','var(--pink)'],['calc','💰','Calculadora','var(--teal)'],['notes','📝','Notas','var(--yellow)'],['sheet','📊','Planilha','var(--blue)']].map(([t,i,l,c])=>'<div class="card" style="cursor:pointer;text-align:center;border-color:'+c+'" onclick="switchTab(\''+t+'\')"><div style="font-size:24px">'+i+'</div><div style="font-size:12px;font-weight:700;margin-top:4px">'+l+'</div></div>').join('')+
+    '</div></div></div>';
+}
+
+function switchTab(t){const btn=document.querySelector('[data-tab="'+t+'"]');if(btn)btn.click();}
+
+// ─── CHAT ───
+function renderChat(){
+  const msgs=state.chatHistory.map(m=>{
+    if(m.role==='user') return '<div class="msg-user"><div class="bubble bubble-user">'+esc(m.content)+'</div></div>';
+    return '<div class="msg-ai"><div style="display:flex;align-items:flex-start;gap:9px"><div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#00e5ff,#2979ff);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;box-shadow:0 0 10px #00e5ff44">🤖</div><div class="bubble bubble-ai">'+esc(m.content)+'</div></div></div>';
+  }).join('');
+  return '<div style="display:flex;flex-direction:column;height:calc(100vh - 180px)"><div id="chat-messages" style="flex:1;overflow-y:auto;padding-bottom:10px">'+
+    (state.chatHistory.length===0?'<div style="text-align:center;color:var(--muted);padding:40px;font-size:14px">💬 Chat IA<br><span style="font-size:12px">Converse com Gemini, Grok ou Qwen</span></div>':msgs)+
+    '<div id="cb"></div></div><div class="col"><div class="row-wrap"><select id="chat-provider" style="width:auto;flex:0">'+
+      '<option value="gemini"'+(state.provider==='gemini'?' selected':'')+'>Gemini</option>'+
+      '<option value="grok"'+(state.provider==='grok'?' selected':'')+'>Grok</option>'+
+      '<option value="qwen"'+(state.provider==='qwen'?' selected':'')+'>Qwen</option>'+
+    '</select></div><div class="row"><textarea id="chat-in" placeholder="Digite..." style="min-height:44px;flex:1;border-radius:12px;resize:none" onkeydown="if(event.key===\'Enter\'&&!event.shiftKey){event.preventDefault();sendChat()}"></textarea>'+
+    '<button class="btn-cyan btn-sm" onclick="sendChat()">➤</button></div></div></div>';
+}
+function sendChat(){
+  const inp=document.getElementById('chat-in');const t=inp?.value?.trim();if(!t)return;
+  const p=document.getElementById('chat-provider');if(p)state.provider=p.value;
+  if(inp)inp.value='';
+  state.chatHistory.push({role:'user',content:t});
+  addAct('💬','Chat: '+t.slice(0,40));
+  const key=apiKeys[state.provider];
+  if(!key){state.chatHistory.push({role:'assistant',content:'⚠️ Configure a chave de API em ⚙️ para o modelo '+state.provider+'.'});render();return;}
+  state.chatHistory.push({role:'assistant',content:'⏳ Processando...'});
+  render();
+  const msgEl=document.getElementById('chat-messages');if(msgEl)msgEl.scrollTop=msgEl.scrollHeight;
+  callAI(state.provider,t,key).then(r=>{
+    state.chatHistory[state.chatHistory.length-1]={role:'assistant',content:r};
+    addAct('🤖','Resposta de '+state.provider);
+    render();
+  }).catch(e=>{
+    state.chatHistory[state.chatHistory.length-1]={role:'assistant',content:'❌ Erro: '+e.message};
+    render();
+  });
+}
+async function callAI(provider,prompt,key){
+  if(provider==='gemini'){
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{maxOutputTokens:4096}})});
+    if(!r.ok){const e=await r.text();throw new Error(e.slice(0,200));}
+    const d=await r.json();return d?.candidates?.[0]?.content?.parts?.[0]?.text||'Sem resposta';
+  }
+  if(provider==='grok'){
+    const r=await fetch('https://api.x.ai/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'grok-2-latest',messages:[{role:'user',content:prompt}],max_tokens:4096})});
+    if(!r.ok){const e=await r.text();throw new Error(e.slice(0,200));}
+    const d=await r.json();return d?.choices?.[0]?.message?.content||'Sem resposta';
+  }
+  if(provider==='qwen'){
+    const r=await fetch('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'qwen-turbo',messages:[{role:'user',content:prompt}],max_tokens:4096})});
+    if(!r.ok){const e=await r.text();throw new Error(e.slice(0,200));}
+    const d=await r.json();return d?.choices?.[0]?.message?.content||'Sem resposta';
+  }
+  return 'Provedor não suportado';
+}
+
+// ─── DOCS ───
+const DOC_TEMPLATES={
+  oficio:{name:'Ofício',icon:'📄',chars:['Nº __/2026','Local e Data','Destinatário','Assunto','Corpo do Texto','Atenciosamente','Assinatura']},
+  ata:{name:'Ata',icon:'📜',chars:['Data','Horário','Local','Pauta','Deliberações','Participantes','Assinaturas']},
+  contrato:{name:'Contrato',icon:'🤝',chars:['Partes','Objeto','Valor','Prazo','Cláusulas','Assinaturas','Testemunhas']},
+  recibo:{name:'Recibo',icon:'🧾',chars:['Recebi de','Valor R$','Referente a','Data','Assinatura']},
+  declaracao:{name:'Declaração',icon:'📋',chars:['Declarante','Finalidade','Declara que','Local/Data','Assinatura']},
+  relatorio:{name:'Relatório',icon:'📊',chars:['Título','Período','Introdução','Desenvolvimento','Conclusão','Responsável']},
+  requerimento:{name:'Requerimento',icon:'📨',chars:['Requerente','Cargo','Solicita','Justificativa','Local/Data','Assinatura']},
+  edital:{name:'Edital',icon:'📢',chars:['Órgão','Nº do Edital','Objeto','Prazo','Condições','Contato']},
+  parecer:{name:'Parecer',icon:'🔍',chars:['Interessado','Assunto','Análise','Fundamentação','Conclusão','Parecerista']},
+  memorando:{name:'Memorando',icon:'📝',chars:['De','Para','Assunto','Data','Corpo do Texto','Assinatura']},
+};
+function renderDocs(){
+  let fields='';const tpl=DOC_TEMPLATES[state.docType];
+  if(tpl){fields=tpl.chars.map((c,i)=>'<label style="color:var(--text2);font-size:12px">'+c+'</label><input id="df-'+i+'" placeholder="'+c+'..."/>').join('');}
+  return '<div class="col"><div class="sec-title">📋 Gerador de Documentos</div><div class="row-wrap"><select id="doc-type" onchange="state.docType=this.value;render()">'+
+    Object.entries(DOC_TEMPLATES).map(([k,v])=>'<option value="'+k+'"'+(state.docType===k?' selected':'')+'>'+v.name+'</option>').join('')+
+    '</select></div><div class="col" style="max-height:400px;overflow-y:auto">'+fields+'</div>'+
+    '<div class="row"><button class="btn-cyan" onclick="generateDoc()">Gerar Documento</button><button class="btn-ghost" onclick="copyDoc()">Copiar</button><button class="btn-green" onclick="saveDocFile()">💾 Salvar</button></div>'+
+    (state.docResult?'<div class="doc-result-box" id="doc-result">'+esc(state.docResult)+'</div>':'')+
+    '</div>';
+}
+function generateDoc(){
+  const tpl=DOC_TEMPLATES[state.docType];if(!tpl)return;
+  const vals=[];tpl.chars.forEach((_,i)=>{v=document.getElementById('df-'+i)?.value||'________';vals.push(v);});
+  const now=new Date();const data=now.toLocaleDateString('pt-BR');const local=vals[1]||'Cidade, '+data;
+  if(state.docType==='oficio') state.docResult='OFÍCIO Nº __/2026\n\n'+local+'\n\nÀ '+vals[2]+'\n\nAssunto: '+vals[3]+'\n\n'+vals[4]+'\n\nAtenciosamente,\n\n'+vals[6]+'\n\n('+(vals[5]||'Cargo')+')';
+  else if(state.docType==='ata') state.docResult='ATA DE REUNIÃO\n\nData: '+data+'\nHorário: '+vals[1]+'\nLocal: '+vals[2]+'\n\nPauta:\n'+vals[3]+'\n\nDeliberações:\n'+vals[4]+'\n\nParticipantes:\n'+vals[5]+'\n\nAssinaturas:\n'+vals[6];
+  else if(state.docType==='contrato') state.docResult='CONTRATO\n\nPartes:\n'+vals[0]+'\n\nObjeto:\n'+vals[1]+'\n\nValor: R$ '+vals[2]+'\nPrazo: '+vals[3]+'\n\nCláusulas:\n'+vals[4]+'\n\nAssinaturas:\n'+vals[5]+'\nTestemunhas:\n'+vals[6];
+  else if(state.docType==='recibo') state.docResult='RECIBO\n\nRecebi de: '+vals[0]+'\nValor: R$ '+vals[1]+'\nReferente a: '+vals[2]+'\nData: '+data+'\n\nAssinatura: '+vals[4];
+  else if(state.docType==='declaracao') state.docResult='DECLARAÇÃO\n\n'+vals[0]+', '+vals[2]+'\n\n'+local+'\n\nAssinatura: '+vals[4];
+  else if(state.docType==='relatorio') state.docResult='RELATÓRIO\n\nTítulo: '+vals[0]+'\nPeríodo: '+vals[1]+'\n\nIntrodução:\n'+vals[2]+'\n\nDesenvolvimento:\n'+vals[3]+'\n\nConclusão:\n'+vals[4]+'\n\nResponsável: '+vals[5];
+  else if(state.docType==='requerimento') state.docResult='REQUERIMENTO\n\n'+vals[0]+', '+vals[1]+'\n\nSolicita: '+vals[2]+'\n\nJustificativa:\n'+vals[3]+'\n\n'+local+'\n\nAssinatura: '+vals[5];
+  else if(state.docType==='edital') state.docResult='EDITAL Nº '+vals[1]+'\n\nÓrgão: '+vals[0]+'\nObjeto: '+vals[2]+'\nPrazo: '+vals[3]+'\nCondições:\n'+vals[4]+'\nContato: '+vals[5]+'\n\n'+data;
+  else if(state.docType==='parecer') state.docResult='PARECER\n\nInteressado: '+vals[0]+'\nAssunto: '+vals[1]+'\n\nAnálise:\n'+vals[2]+'\n\nFundamentação:\n'+vals[3]+'\n\nConclusão:\n'+vals[4]+'\n\n'+local+'\nParecerista: '+vals[5];
+  else if(state.docType==='memorando') state.docResult='MEMORANDO\n\nDe: '+vals[0]+'\nPara: '+vals[1]+'\nAssunto: '+vals[2]+'\nData: '+data+'\n\n'+vals[4]+'\n\n'+vals[5];
+  addAct('📋','Documento '+tpl.name+' gerado');render();
+}
+function copyDoc(){if(state.docResult){navigator.clipboard.writeText(state.docResult).then(()=>toast('Copiado!','var(--cyan)')).catch(()=>toast('Erro ao copiar'));}}
+function saveDocFile(){if(!state.docResult)return;
+  state.lastDocId++;state.savedFiles.push({id:state.lastDocId,type:state.docType,content:state.docResult,date:new Date().toISOString(),title:DOC_TEMPLATES[state.docType]?.name+' #'+state.lastDocId});
+  addAct('💾','Documento salvo: '+DOC_TEMPLATES[state.docType]?.name);toast('Documento salvo!','var(--green)');render();
+}
+
+// ─── OCR ───
+function renderOCR(){
+  return '<div class="col"><div class="sec-title">🔍 OCR - Extração de Texto</div>'+
+    '<div class="card-dashed" id="ocr-drop" onclick="document.getElementById(\'ocr-file\').click()">'+
+      '📸 Clique para selecionar imagem<br><span style="font-size:11px;color:var(--muted)">ou arraste uma imagem aqui</span></div>'+
+    '<input type="file" id="ocr-file" accept="image/*" style="display:none" onchange="ocrFile(event)"/>'+
+    (state.ocrImg?'<div style="text-align:center"><img src="'+state.ocrImg+'" style="max-height:200px;border-radius:var(--r2);border:1.5px solid var(--border2)"/><br><button class="btn-ghost btn-xs" onclick="state.ocrImg=\'\';state.ocrText=\'\';render()">Remover</button></div>':'')+
+    '<div class="row"><button class="btn-cyan" onclick="runOCR()">Extrair Texto</button></div>'+
+    (state.ocrText?'<div><div class="sec-title">📝 Texto Extraído</div><pre id="ocr-output">'+esc(state.ocrText)+'</pre></div>':'')+
+    '</div>';
+}
+function ocrFile(e){const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=ev=>{state.ocrImg=ev.target.result;render();};reader.readAsDataURL(file);}
+async function runOCR(){
+  if(!state.ocrImg){toast('Selecione uma imagem primeiro','var(--orange)');return;}
+  state.ocrText='⏳ Processando OCR...';render();
+  const key=apiKeys.gemini;
+  if(!key){state.ocrText='⚠️ Configure a chave Gemini em ⚙️';render();return;}
+  try{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:'Extraia todo o texto desta imagem. Retorne APENAS o texto extraído, sem comentários.'},{inlineData:{mimeType:'image/jpeg',data:state.ocrImg.split(',')[1]}}]}],generationConfig:{maxOutputTokens:4096}})});
+    if(!r.ok)throw new Error((await r.text()).slice(0,200));
+    const d=await r.json();state.ocrText=d?.candidates?.[0]?.content?.parts?.[0]?.text||'Nenhum texto encontrado';
+    addAct('🔍','OCR concluído');render();
+  }catch(e){state.ocrText='❌ Erro OCR: '+e.message;render();}
+}
+
+// ─── SHEET ───
+function renderSheet(){
+  const d=state.sheetData;if(!d||!d.length)d=state.sheetData=[['Item','Qtd','Valor','Total','Status']];
+  const html='<div class="col"><div class="sec-title">📊 Planilha</div><div class="row-wrap"><button class="btn-cyan btn-sm" onclick="sheetAddRow()">+ Linha</button>'+
+    '<button class="btn-ghost btn-sm" onclick="sheetAddCol()">+ Coluna</button><button class="btn-green btn-sm" onclick="sheetCalc()">Calcular</button>'+
+    '<button class="btn-ghost btn-sm" onclick="if(state.sheetData.length>1){state.sheetData.pop();render()}">- Linha</button></div>'+
+    '<div id="sheet-wrap" style="max-height:400px;overflow:auto"><table><thead><tr>'+
+    d[0].map((_,c)=>'<th contenteditable onblur="sheetEditHead('+c+',this.textContent)" onclick="return false">'+(d[0][c]||'')+'</th>').join('')+'</tr></thead><tbody>'+
+    d.slice(1).map((r,ri)=>'<tr>'+r.map((v,ci)=>'<td>'+(ci===0?'<span style="color:var(--cyan);font-weight:600;font-size:11px">'+(ri+1)+'</span>':'<input value="'+esc(v||'')+'" onchange="sheetEdit('+(ri+1)+','+ci+',this.value)"/>')+'</td>').join('')+'</tr>').join('')+
+    '</tbody></table></div></div>';
+  return html;
+}
+function sheetEdit(r,c,v){if(!state.sheetData[r])state.sheetData[r]=[];state.sheetData[r][c]=v;}
+function sheetEditHead(c,v){state.sheetData[0][c]=v;}
+function sheetAddRow(){state.sheetData.push(Array(state.sheetData[0].length).fill(''));render();}
+function sheetAddCol(){state.sheetData.forEach(r=>r.push(''));render();}
+function sheetCalc(){
+  const d=state.sheetData;
+  for(let i=1;i<d.length;i++){
+    const qtd=parseFloat(d[i][1])||0;
+    const val=parseFloat(d[i][2])||0;
+    d[i][3]=String(qtd*val);
+    if(qtd*val>0)d[i][4]='OK';
+  }
+  let total=0;d.slice(1).forEach(r=>total+=parseFloat(r[3])||0);
+  toast('Total calculado: R$ '+total.toFixed(2),'var(--green)');render();
+}
+
+// ─── AGENDA ───
+function renderAgenda(){
+  const sorted=state.agenda.sort((a,b)=>new Date(a.date)-new Date(b.date));
+  return '<div class="col"><div class="sec-title">📅 Agenda</div><div id="ag-form" class="card" style="border-color:var(--cyan)">'+
+    '<div class="row"><input id="ag-title" placeholder="Título do evento"/><input id="ag-date" type="datetime-local"/></div>'+
+    '<div class="row-wrap"><input id="ag-desc" placeholder="Descrição (opcional)" style="flex:1"/>'+
+    '<select id="ag-color" style="width:auto"><option value="#00e5ff">Ciano</option><option value="#2979ff">Azul</option><option value="#00e676">Verde</option><option value="#ff9100">Laranja</option><option value="#d500f9">Roxo</option><option value="#ff1744">Vermelho</option></select>'+
+    '</div><div class="row"><button class="btn-cyan btn-sm" onclick="addEvent()">➕ Adicionar</button></div></div>'+
+    '<div style="max-height:350px;overflow-y:auto">'+
+    (sorted.length===0?'<div style="color:var(--muted);text-align:center;padding:20px">Nenhum evento na agenda</div>':
+    sorted.map((e,i)=>'<div class="ag-item" style="border-color:'+(e.color||'var(--cyan)')+'">'+
+      '<div class="row"><span style="color:'+(e.color||'var(--cyan)')+';font-weight:700;font-size:14px;flex:1">'+esc(e.title)+'</span>'+
+      '<span class="ag-badge" style="background:'+(e.color||'var(--cyan)')+'22;color:'+(e.color||'var(--cyan)')+'">'+fmt(e.date)+'</span></div>'+
+      (e.desc?'<div style="font-size:12px;color:var(--text3);margin-top:4px">'+esc(e.desc)+'</div>':'')+
+      '<div style="font-size:11px;color:var(--muted);margin-top:4px">⏰ '+fmtT(e.date)+'</div>'+
+      '<button class="btn-ghost btn-xs" onclick="delEvent('+i+')" style="margin-top:6px">🗑️</button></div>').join(''))+
+    '</div></div>';
+}
+function addEvent(){
+  const t=document.getElementById('ag-title')?.value?.trim();if(!t){toast('Digite um título','var(--orange)');return;}
+  const d=document.getElementById('ag-date')?.value;if(!d){toast('Selecione data/hora','var(--orange)');return;}
+  const c=document.getElementById('ag-desc')?.value||'';
+  const color=document.getElementById('ag-color')?.value||'var(--cyan)';
+  state.agenda.push({title:t,date:new Date(d).toISOString(),desc:c,color});
+  addAct('📅','Evento: '+t);toast('Evento adicionado!','var(--cyan)');render();
+}
+function delEvent(i){state.agenda.splice(i,1);addAct('🗑️','Evento removido');toast('Evento removido');render();}
+
+// ─── NOTES ───
+function renderNotes(){
+  return '<div class="col"><div class="sec-title">📝 Notas Rápidas</div><div class="card"><textarea id="note-input" placeholder="Digite sua nota..." style="min-height:80px"></textarea>'+
+    '<div class="row" style="margin-top:8px"><button class="btn-cyan btn-sm" onclick="addNote()">➕ Adicionar</button></div></div>'+
+    (state.notes.length?'<div style="max-height:350px;overflow-y:auto">'+state.notes.slice().reverse().map((n,i)=>
+      '<div class="card" style="margin-bottom:8px;cursor:pointer" onclick="state.notesView=state.notes.length-1-i;render()">'+
+      '<div class="row"><span style="flex:1;font-weight:600;font-size:13px">'+esc(n.slice(0,80))+'</span>'+
+      '<span style="color:var(--muted);font-size:10px">'+fmt(new Date())+'</span></div></div>').join('')+'</div>':'')+
+    (state.notesView!==null?'<div class="card" style="border-color:var(--cyan)"><textarea id="note-edit" style="min-height:200px">'+esc(state.notes[state.notesView]||'')+'</textarea>'+
+      '<div class="row" style="margin-top:8px"><button class="btn-cyan btn-sm" onclick="saveNote()">💾 Salvar</button>'+
+      '<button class="btn-ghost btn-sm" onclick="delNote()">🗑️</button>'+
+      '<button class="btn-ghost btn-sm" onclick="state.notesView=null;render()">✖️ Fechar</button></div></div>':'')+
+    '</div>';
+}
+function addNote(){const t=document.getElementById('note-input')?.value?.trim();if(!t)return;state.notes.push(t);document.getElementById('note-input').value='';addAct('📝','Nota adicionada');toast('Nota salva!','var(--yellow)');render();}
+function saveNote(){const t=document.getElementById('note-edit')?.value?.trim();if(t!==undefined&&state.notesView!==null){state.notes[state.notesView]=t;toast('Nota atualizada','var(--cyan)');addAct('📝','Nota editada');}state.notesView=null;render();}
+function delNote(){if(state.notesView!==null){state.notes.splice(state.notesView,1);state.notesView=null;toast('Nota removida');render();}}
+
+// ─── FUSION ───
+function renderFusion(){
+  return '<div class="col"><div class="sec-title">🔀 Fusão de IAs</div><p style="color:var(--text3);font-size:12px">Envie a mesma pergunta para múltiplos modelos e compare respostas.</p>'+
+    '<textarea id="fus-input" placeholder="Digite a pergunta para todos os modelos..." style="min-height:80px"></textarea>'+
+    '<div class="row-wrap"><label style="color:var(--text2);font-size:12px"><input type="checkbox" id="fus-gemini" checked/> Gemini</label>'+
+    '<label style="color:var(--text2);font-size:12px"><input type="checkbox" id="fus-grok" checked/> Grok</label>'+
+    '<label style="color:var(--text2);font-size:12px"><input type="checkbox" id="fus-qwen" checked/> Qwen</label></div>'+
+    '<button class="btn-purple" onclick="runFusion()">🔀 Executar Fusão</button>'+
+    (state.fusResult?'<div class="doc-result-box">'+state.fusResult.replace(/\n/g,'<br>')+'</div>':'')+'</div>';
+}
+async function runFusion(){
+  const t=document.getElementById('fus-input')?.value?.trim();if(!t){toast('Digite uma pergunta','var(--orange)');return;}
+  state.fusResult='⏳ Consultando modelos...';render();
+  const results=[];
+  if(document.getElementById('fus-gemini')?.checked && apiKeys.gemini){try{const r=await callAI('gemini',t,apiKeys.gemini);results.push('🤖 Gemini:\n'+r);}catch(e){results.push('🤖 Gemini: ❌ '+e.message);}}
+  if(document.getElementById('fus-grok')?.checked && apiKeys.grok){try{const r=await callAI('grok',t,apiKeys.grok);results.push('🔵 Grok:\n'+r);}catch(e){results.push('🔵 Grok: ❌ '+e.message);}}
+  if(document.getElementById('fus-qwen')?.checked && apiKeys.qwen){try{const r=await callAI('qwen',t,apiKeys.qwen);results.push('🟣 Qwen:\n'+r);}catch(e){results.push('🟣 Qwen: ❌ '+e.message);}}
+  state.fusResult='🔀 FUSÃO DE RESPOSTAS\n'+'═'.repeat(40)+'\n\n'+results.join('\n\n'+'─'.repeat(40)+'\n\n');
+  if(!results.length)state.fusResult='⚠️ Nenhum modelo configurado. Configure as chaves em ⚙️.';
+  addAct('🔀','Fusão IA executada');render();
+}
+
+// ─── TRANSLATOR ───
+function renderTranslator(){
+  return '<div class="col"><div class="sec-title">🌐 Tradutor</div>'+
+    '<textarea id="trans-input" placeholder="Texto para traduzir..." style="min-height:80px"></textarea>'+
+    '<div class="row-wrap"><select id="trans-from" style="width:auto"><option value="auto"'+(state.transFrom==='auto'?' selected':'')+'>Auto</option><option value="pt"'+(state.transFrom==='pt'?' selected':'')+'>Português</option><option value="en"'+(state.transFrom==='en'?' selected':'')+'>Inglês</option><option value="es"'+(state.transFrom==='es'?' selected':'')+'>Espanhol</option><option value="fr"'+(state.transFrom==='fr'?' selected':'')+'>Francês</option><option value="de"'+(state.transFrom==='de'?' selected':'')+'>Alemão</option><option value="it"'+(state.transFrom==='it'?' selected':'')+'>Italiano</option><option value="ja"'+(state.transFrom==='ja'?' selected':'')+'>Japonês</option><option value="zh"'+(state.transFrom==='zh'?' selected':'')+'>Chinês</option></select>'+
+    '<span style="color:var(--text3)">→</span>'+
+    '<select id="trans-to" style="width:auto"><option value="pt"'+(state.transTo==='pt'?' selected':'')+'>Português</option><option value="en"'+(state.transTo==='en'?' selected':'')+'>Inglês</option><option value="es"'+(state.transTo==='es'?' selected':'')+'>Espanhol</option><option value="fr"'+(state.transTo==='fr'?' selected':'')+'>Francês</option><option value="de"'+(state.transTo==='de'?' selected':'')+'>Alemão</option><option value="it"'+(state.transTo==='it'?' selected':'')+'>Italiano</option><option value="ja"'+(state.transTo==='ja'?' selected':'')+'>Japonês</option><option value="zh"'+(state.transTo==='zh'?' selected':'')+'>Chinês</option></select></div>'+
+    '<button class="btn-cyan" onclick="runTranslator()">🌐 Traduzir</button>'+
+    (state.transResult?'<div class="card card-glow"><div style="font-weight:600;color:var(--cyan);margin-bottom:4px">Tradução:</div><div style="color:var(--text2)">'+esc(state.transResult)+'</div></div>':'')+'</div>';
+}
+async function runTranslator(){
+  const t=document.getElementById('trans-input')?.value?.trim();if(!t){toast('Digite um texto','var(--orange)');return;}
+  const from=document.getElementById('trans-from')?.value||'auto';const to=document.getElementById('trans-to')?.value||'pt';
+  const key=apiKeys.gemini;if(!key){state.transResult='⚠️ Configure a chave Gemini';render();return;}
+  try{
+    const r=await callAI('gemini','Traduza o seguinte texto de '+(from==='auto'?'idioma detectado':from)+' para '+to+'. Retorne APENAS a tradução, sem comentários.\n\nTexto: '+t,key);
+    state.transResult=r;addAct('🌐','Tradução concluída');render();
+  }catch(e){state.transResult='❌ Erro: '+e.message;render();}
+}
+
+// ─── CURRENCY ───
+function renderCurrency(){
+  return '<div class="col"><div class="sec-title">💱 Conversor de Moedas</div><div class="row-wrap"><input id="cur-val" type="number" step="0.01" placeholder="Valor" style="width:120px"/>'+
+    '<select id="cur-from" style="width:auto"><option value="BRL">BRL</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="JPY">JPY</option><option value="CHF">CHF</option><option value="CAD">CAD</option><option value="AUD">AUD</option><option value="CNY">CNY</option><option value="ARS">ARS</option></select>'+
+    '<span style="color:var(--text3)">→</span>'+
+    '<select id="cur-to" style="width:auto"><option value="BRL">BRL</option><option value="USD" selected>USD</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="JPY">JPY</option><option value="CHF">CHF</option><option value="CAD">CAD</option><option value="AUD">AUD</option><option value="CNY">CNY</option><option value="ARS">ARS</option></select>'+
+    '<button class="btn-cyan btn-sm" onclick="convertCurrency()">Converter</button></div>'+
+    (state.curResult?'<div class="card card-glow"><div style="font-size:24px;font-weight:900;color:var(--cyan);text-align:center">'+esc(state.curResult)+'</div></div>':'')+
+    '<div style="color:var(--muted);font-size:11px">💰 Taxas obtidas via AwesomeAPI</div></div>';
+}
+async function convertCurrency(){
+  const val=parseFloat(document.getElementById('cur-val')?.value);if(!val||isNaN(val)){toast('Digite um valor','var(--orange)');return;}
+  const from=document.getElementById('cur-from')?.value||'BRL';const to=document.getElementById('cur-to')?.value||'USD';
+  try{
+    const r=await fetch('https://economia.awesomeapi.com.br/json/last/'+from+'-'+to);
+    if(!r.ok)throw new Error('Erro ao buscar cotação');
+    const d=await r.json();const key=from+to;const rate=parseFloat(d[key]?.bid);
+    if(!rate)throw new Error('Par não disponível');
+    const result=(val*rate).toFixed(2);state.curResult=val.toFixed(2)+' '+from+' = '+result+' '+to;
+    addAct('💱','Conversão: '+state.curResult);render();
+  }catch(e){toast('Erro: '+e.message,'var(--red)');}
+}
+
+// ─── VALIDATOR ───
+function renderValidator(){
+  return '<div class="col"><div class="sec-title">🆔 Validador de Documentos</div>'+
+    '<div class="card"><label style="color:var(--text2);font-size:12px">CPF</label><input id="val-cpf" placeholder="000.000.000-00" maxlength="14"/>'+
+    '<button class="btn-cyan btn-sm" onclick="validCPF()">Validar CPF</button>'+
+    '<div id="val-cpf-result"></div></div>'+
+    '<div class="card"><label style="color:var(--text2);font-size:12px">CNPJ</label><input id="val-cnpj" placeholder="00.000.000/0001-00" maxlength="18"/>'+
+    '<button class="btn-cyan btn-sm" onclick="validCNPJ()">Validar CNPJ</button>'+
+    '<div id="val-cnpj-result"></div></div>'+
+    '<div class="card"><label style="color:var(--text2);font-size:12px">PIS</label><input id="val-pis" placeholder="000.00000.00-0" maxlength="14"/>'+
+    '<button class="btn-cyan btn-sm" onclick="validPIS()">Validar PIS</button>'+
+    '<div id="val-pis-result"></div></div></div>';
+}
+function validCPF(){
+  const el=document.getElementById('val-cpf');const v=el.value.replace(/\D/g,'');const r=document.getElementById('val-cpf-result');
+  if(v.length!==11){r.innerHTML='<span style="color:var(--orange)">Deve ter 11 dígitos</span>';return;}
+  if(/^(\d)\1+$/.test(v)){r.innerHTML='<span style="color:var(--red)">❌ CPF inválido</span>';return;}
+  let sum=0;for(let i=0;i<9;i++)sum+=parseInt(v[i])*(10-i);let d1=11-sum%11;if(d1>9)d1=0;
+  sum=0;for(let i=0;i<10;i++)sum+=parseInt(v[i])*(11-i);let d2=11-sum%11;if(d2>9)d2=0;
+  if(parseInt(v[9])===d1&&parseInt(v[10])===d2)r.innerHTML='<span style="color:var(--green);font-weight:700">✅ CPF Válido</span>';
+  else r.innerHTML='<span style="color:var(--red)">❌ CPF Inválido</span>';
+}
+function validCNPJ(){
+  const el=document.getElementById('val-cnpj');const v=el.value.replace(/\D/g,'');const r=document.getElementById('val-cnpj-result');
+  if(v.length!==14){r.innerHTML='<span style="color:var(--orange)">Deve ter 14 dígitos</span>';return;}
+  const w1=[5,4,3,2,9,8,7,6,5,4,3,2];const w2=[6,5,4,3,2,9,8,7,6,5,4,3,2];
+  let sum=0;for(let i=0;i<12;i++)sum+=parseInt(v[i])*w1[i];let d1=sum%11<2?0:11-sum%11;
+  sum=0;for(let i=0;i<13;i++)sum+=parseInt(v[i])*w2[i];let d2=sum%11<2?0:11-sum%11;
+  if(parseInt(v[12])===d1&&parseInt(v[13])===d2)r.innerHTML='<span style="color:var(--green);font-weight:700">✅ CNPJ Válido</span>';
+  else r.innerHTML='<span style="color:var(--red)">❌ CNPJ Inválido</span>';
+}
+function validPIS(){
+  const el=document.getElementById('val-pis');const v=el.value.replace(/\D/g,'');const r=document.getElementById('val-pis-result');
+  if(v.length!==11){r.innerHTML='<span style="color:var(--orange)">Deve ter 11 dígitos</span>';return;}
+  const w=[3,2,9,8,7,6,5,4,3,2];let sum=0;for(let i=0;i<10;i++)sum+=parseInt(v[i])*w[i];
+  const d=sum%11<2?0:11-sum%11;
+  if(parseInt(v[10])===d)r.innerHTML='<span style="color:var(--green);font-weight:700">✅ PIS Válido</span>';
+  else r.innerHTML='<span style="color:var(--red)">❌ PIS Inválido</span>';
+}
+
+// ─── CALC ───
+function renderCalc(){
+  return '<div class="col"><div class="sec-title">💰 Calculadora Financeira</div>'+
+    '<div class="card"><div class="sec-title">📈 Juros Compostos</div><div class="row-wrap"><label>Capital: <input id="calc-cap" type="number" placeholder="1000"/></label>'+
+    '<label>Taxa %: <input id="calc-taxa" type="number" step="0.01" placeholder="1"/></label>'+
+    '<label>Períodos: <input id="calc-per" type="number" placeholder="12"/></label></div>'+
+    '<button class="btn-cyan btn-sm" onclick="calcJuros()">Calcular</button><div id="calc-juros-r"></div></div>'+
+    '<div class="card"><div class="sec-title">📊 Margem de Lucro</div><div class="row-wrap"><label>Custo: <input id="calc-custo" type="number" placeholder="100"/></label>'+
+    '<label>Venda: <input id="calc-venda" type="number" placeholder="150"/></label></div>'+
+    '<button class="btn-cyan btn-sm" onclick="calcMargem()">Calcular</button><div id="calc-margem-r"></div></div>'+
+    '<div class="card"><div class="sec-title">💵 Parcelamento</div><div class="row-wrap"><label>Total: <input id="calc-parc-total" type="number" placeholder="1200"/></label>'+
+    '<label>Parcelas: <input id="calc-parc-n" type="number" placeholder="12"/></label>'+
+    '<label>Juros %: <input id="calc-parc-j" type="number" step="0.01" placeholder="2"/></label></div>'+
+    '<button class="btn-cyan btn-sm" onclick="calcParcelas()">Calcular</button><div id="calc-parc-r"></div></div></div>';
+}
+function calcJuros(){
+  const c=parseFloat(document.getElementById('calc-cap')?.value)||0;
+  const t=(parseFloat(document.getElementById('calc-taxa')?.value)||0)/100;
+  const n=parseInt(document.getElementById('calc-per')?.value)||1;
+  const m=c*Math.pow(1+t,n);const j=m-c;
+  document.getElementById('calc-juros-r').innerHTML='<div style="padding:10px 0"><div>Montante: <strong style="color:var(--cyan)">R$ '+m.toFixed(2)+'</strong></div><div>Juros: <strong style="color:var(--orange)">R$ '+j.toFixed(2)+'</strong></div><div>Total aportado: R$ '+c.toFixed(2)+'</div></div>';
+}
+function calcMargem(){
+  const c=parseFloat(document.getElementById('calc-custo')?.value)||0;
+  const v=parseFloat(document.getElementById('calc-venda')?.value)||0;
+  if(!c||!v)return;
+  const margem=((v-c)/v*100);const markup=((v-c)/c*100);
+  document.getElementById('calc-margem-r').innerHTML='<div style="padding:10px 0"><div>Margem: <strong style="color:var(--cyan)">'+margem.toFixed(1)+'%</strong></div><div>Markup: <strong style="color:var(--green)">'+markup.toFixed(1)+'%</strong></div><div>Lucro: <strong style="color:var(--orange)">R$ '+(v-c).toFixed(2)+'</strong></div></div>';
+}
+function calcParcelas(){
+  const t=parseFloat(document.getElementById('calc-parc-total')?.value)||0;
+  const n=parseInt(document.getElementById('calc-parc-n')?.value)||1;
+  const j=(parseFloat(document.getElementById('calc-parc-j')?.value)||0)/100;
+  if(!t||!n)return;
+  let pv=t,pmt;
+  if(j>0){const f=Math.pow(1+j,n);pmt=pv*j*f/(f-1);}else pmt=pv/n;
+  const total=pmt*n;
+  document.getElementById('calc-parc-r').innerHTML='<div style="padding:10px 0"><div>Parcela: <strong style="color:var(--cyan)">R$ '+pmt.toFixed(2)+'</strong></div><div>Total c/ juros: <strong style="color:var(--orange)">R$ '+total.toFixed(2)+'</strong></div><div>Juros total: <strong>R$ '+(total-pv).toFixed(2)+'</strong></div></div>';
+}
+
+// ─── TASKS ───
+function renderTasks(){
+  const statuses=[{key:'todo',label:'📝 A Fazer',color:'var(--orange)'},{key:'doing',label:'⚡ Em Andamento',color:'var(--cyan)'},{key:'done',label:'✅ Concluído',color:'var(--green)'}];
+  return '<div class="col"><div class="sec-title">✅ Quadro de Tarefas</div><div class="row-wrap">'+
+    '<input id="task-input" placeholder="Nova tarefa..." style="flex:1" onkeydown="if(event.key===\'Enter\')addTask()"/>'+
+    '<button class="btn-cyan btn-sm" onclick="addTask()">➕</button></div>'+
+    '<div class="kanban">'+statuses.map(s=>'<div><div style="text-align:center;font-weight:700;font-size:12px;color:'+s.color+';margin-bottom:6px;padding:6px;background:var(--bg2);border-radius:var(--r);border:1px solid var(--border)">'+s.label+' ('+state.tasks.filter(t=>t.status===s.key).length+')</div>'+
+      state.tasks.filter(t=>t.status===s.key).map((t,i)=>'<div class="card" style="margin-bottom:6px;cursor:grab;border-left:3px solid '+s.color+';padding:10px">'+
+        '<div style="font-size:13px;font-weight:600">'+esc(t.title)+'</div><div class="row" style="margin-top:6px">'+
+        (s.key==='todo'?'<button class="btn-xs btn-cyan" onclick="moveTask(\''+t.id+'\',\'doing\')">▶️</button>':'')+
+        (s.key==='doing'?'<button class="btn-xs btn-green" onclick="moveTask(\''+t.id+'\',\'done\')">✅</button><button class="btn-xs btn-ghost" onclick="moveTask(\''+t.id+'\',\'todo\')">◀️</button>':'')+
+        (s.key==='done'?'<button class="btn-xs btn-ghost" onclick="moveTask(\''+t.id+'\',\'todo\')">↩️</button>':'')+
+        '<button class="btn-xs btn-danger" onclick="delTask(\''+t.id+'\')">🗑️</button></div></div>').join('')+
+      (!state.tasks.filter(t=>t.status===s.key).length?'<div style="color:var(--muted);text-align:center;padding:10px;font-size:12px">Vazio</div>':'')+
+    '</div>').join('')+'</div></div>';
+}
+function addTask(){const t=document.getElementById('task-input')?.value?.trim();if(!t)return;state.taskId++;state.tasks.push({id:'t'+state.taskId,title:t,status:'todo'});document.getElementById('task-input').value='';addAct('✅','Tarefa: '+t);toast('Tarefa adicionada!','var(--green)');render();}
+function moveTask(id,st){const t=state.tasks.find(x=>x.id===id);if(t)t.status=st;render();}
+function delTask(id){state.tasks=state.tasks.filter(x=>x.id!==id);render();}
+
+// ─── POMODORO ───
+function renderPomodoro(){
+  const total=state.pomoSeconds||1500;const min=Math.floor(total/60);const seg=total%60;
+  const ts=state.pomoTotal||1500;const prog=((ts-total)/ts*100);
+  return '<div class="col"><div class="sec-title">⏱️ Pomodoro</div><div class="pomo-circle" style="--pomo-progress:'+prog+'%"><div class="pomo-inner"><div class="pomo-time">'+String(min).padStart(2,'0')+':'+String(seg).padStart(2,'0')+'</div>'+
+    '<div style="font-size:13px;color:var(--text3);margin-top:4px">'+((state.pomoActive)?'▶️ Ativo':'⏸️ Pausado')+'</div></div></div>'+
+    '<div class="row" style="justify-content:center">'+
+    (state.pomoActive?'<button class="btn-orange" onclick="pomoStop()">⏹️ Parar</button>':'<button class="btn-cyan" onclick="pomoStart()">▶️ Iniciar</button>')+
+    '<button class="btn-ghost" onclick="pomoReset()">🔄 Resetar</button></div>'+
+    '<div class="row-wrap" style="justify-content:center"><label style="color:var(--text2);font-size:12px">Minutos: <input id="pomo-min" type="number" value="25" min="1" max="120" style="width:70px"/></label>'+
+    '<button class="btn-ghost btn-sm" onclick="pomoSet()">Definir</button></div></div>';
+}
+function pomoStart(){
+  if(pomoInterval)return;
+  if(!state.pomoSeconds||state.pomoSeconds<=0)state.pomoSeconds=1500;
+  state.pomoActive=true;state.pomoTotal=state.pomoSeconds;
+  pomoInterval=setInterval(()=>{state.pomoSeconds--;if(state.pomoSeconds<=0){clearInterval(pomoInterval);pomoInterval=null;state.pomoActive=false;toast('⏰ Pomodoro concluído!','var(--green)');addAct('⏱️','Pomodoro concluído');}render();},1000);
+  render();
+}
+function pomoStop(){clearInterval(pomoInterval);pomoInterval=null;state.pomoActive=false;render();}
+function pomoReset(){clearInterval(pomoInterval);pomoInterval=null;state.pomoSeconds=parseInt(document.getElementById('pomo-min')?.value||25)*60;state.pomoActive=false;state.pomoTotal=state.pomoSeconds;render();}
+function pomoSet(){const m=parseInt(document.getElementById('pomo-min')?.value||25);state.pomoSeconds=m*60;state.pomoTotal=state.pomoSeconds;if(!state.pomoActive)render();toast('Pomodoro definido para '+m+' min','var(--cyan)');}
+
+// ─── QR CODE ───
+function renderQRCode(){
+  return '<div class="col"><div class="sec-title">📱 Gerador de QR Code</div><div class="row-wrap">'+
+    '<input id="qr-input" placeholder="Texto ou URL para QR Code..." style="flex:1" value="https://"/>'+
+    '<button class="btn-cyan btn-sm" onclick="genQR()">Gerar QR</button></div><div id="qr-output" class="qr-wrap" style="margin-top:10px">'+(state.qrData?'<canvas id="qr-canvas"></canvas><button class="btn-ghost btn-sm" onclick="downloadQR()">💾 Download</button>':'<div style="color:var(--muted);text-align:center;padding:20px">Digite algo e clique em Gerar</div>')+'</div></div>';
+}
+function genQR(){
+  const t=document.getElementById('qr-input')?.value?.trim();if(!t){toast('Digite um texto','var(--orange)');return;}
+  state.qrData=t;render();
+  import('https://cdn.jsdelivr.net/npm/qrcode@1/+esm').then(m=>{
+    const canvas=document.getElementById('qr-canvas');
+    if(canvas)m.default.toCanvas(canvas,t,{width:200,margin:2,color:{dark:'#02080f',light:'#ffffff'}});
+  }).catch(()=>{toast('Erro ao carregar QR lib','var(--red)');});
+}
+function downloadQR(){
+  const c=document.getElementById('qr-canvas');if(!c)return;
+  const a=document.createElement('a');a.download='qrcode.png';a.href=c.toDataURL('image/png');a.click();
+}
+
+// ─── AUDIO ───
+let audioRecorder=null;let audioChunks=[];let audioStream=null;
+function renderAudio(){
+  return '<div class="col"><div class="sec-title">🎙️ Gravador de Áudio</div>'+
+    '<button class="rec-btn" id="rec-btn" onclick="toggleAudioRec()">🎤</button>'+
+    '<div style="text-align:center;color:var(--text3);font-size:13px" id="rec-status">Clique para gravar</div>'+
+    (state.audioUrl?'<div style="text-align:center;margin-top:10px"><audio controls src="'+state.audioUrl+'" style="width:100%;border-radius:var(--r)"></audio>'+
+    '<button class="btn-ghost btn-sm" onclick="state.audioUrl=\'\';render();toast(\'Áudio removido\')">🗑️ Remover</button></div>':'')+'</div>';
+}
+async function toggleAudioRec(){
+  const btn=document.getElementById('rec-btn');const st=document.getElementById('rec-status');
+  if(audioRecorder&&audioRecorder.state==='recording'){
+    audioRecorder.stop();audioStream?.getTracks().forEach(t=>t.stop());
+    btn.style.background='linear-gradient(135deg,var(--red),#d50000)';st.textContent='⏳ Processando...';
+    audioRecorder.onstop=()=>{
+      const blob=new Blob(audioChunks,{type:'audio/webm'});state.audioUrl=URL.createObjectURL(blob);
+      audioChunks=[];addAct('🎙️','Áudio gravado');toast('Áudio salvo!','var(--green)');render();
     };
+  }else{
+    try{audioStream=await navigator.mediaDevices.getUserMedia({audio:true});audioRecorder=new MediaRecorder(audioStream);
+    audioChunks=[];audioRecorder.ondataavailable=e=>audioChunks.push(e.data);
+    audioRecorder.start();btn.style.background='linear-gradient(135deg,var(--green),#00e676)';st.textContent='🔴 Gravando... Clique para parar';}catch(e){toast('Erro: '+e.message,'var(--red)');}
+  }
+}
 
-    // OCR
-    const ocrModal = $('ocrModal');
-    const dropzone = $('dropzone');
-    const fileInput = $('fileInput');
-    const ocrPreview = $('ocrPreview');
-    const ocrImage = $('ocrImage');
-    const ocrResult = $('ocrResult');
-    const progressFill = $('progressFill');
-    const ocrStatus = $('ocrStatus');
-    const extractBtn = $('extractBtn');
-
-    // Tool modal
-    const toolModal = $('toolModal');
-    const toolModalTitle = $('toolModalTitle');
-    const toolModalDesc = $('toolModalDesc');
-    const toolModalContent = $('toolModalContent');
-
-    // --- Toast ---
-    const showToast = (msg, type = 'info') => {
-      const t = document.createElement('div');
-      t.className = `toast ${type}`;
-      t.textContent = msg;
-      toastContainer.appendChild(t);
-      setTimeout(() => t.remove(), 3500);
-    };
-
-    // --- Modal management ---
-    const openModal = modal => { modal.classList.add('active'); document.body.style.overflow = 'hidden'; };
-    const closeModal = modal => { modal.classList.remove('active'); document.body.style.overflow = ''; };
-
-    document.querySelectorAll('[data-close]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const overlay = btn.closest('.modal-overlay');
-        if (overlay) closeModal(overlay);
-      });
-    });
-    modalOverlays.forEach(overlay => {
-      overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(overlay); });
-      document.addEventListener('keydown', e => { if (e.key === 'Escape' && overlay.classList.contains('active')) closeModal(overlay); });
-    });
-
-    // --- Settings ---
-    $('openSettings').addEventListener('click', () => {
-      Object.keys(inputs).forEach(k => {
-        inputs[k].value = localStorage.getItem(`aria_key_${k}`) || '';
-      });
-      openModal(settingsModal);
-    });
-
-    $('saveKeys').addEventListener('click', () => {
-      Object.keys(inputs).forEach(k => {
-        const v = inputs[k].value.trim();
-        v ? localStorage.setItem(`aria_key_${k}`, v) : localStorage.removeItem(`aria_key_${k}`);
-      });
-      closeModal(settingsModal);
-      showToast('✅ Chaves salvas localmente com segurança.', 'success');
-    });
-
-    // --- OCR ---
-    let selectedFile = null;
-    let ocrRunning = false;
-
-    const setOcrStatus = (text, loading = false) => {
-      ocrStatus.innerHTML = loading ? `<span class="spinner"></span> ${text}` : text;
-    };
-
-    const updateProgress = (pct) => {
-      progressFill.style.width = `${Math.min(pct, 100)}%`;
-    };
-
-    dropzone.addEventListener('click', () => fileInput.click());
-
-    dropzone.addEventListener('dragover', e => {
-      e.preventDefault();
-      dropzone.classList.add('dragover');
-    });
-    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-    dropzone.addEventListener('drop', e => {
-      e.preventDefault();
-      dropzone.classList.remove('dragover');
-      const file = e.dataTransfer.files[0];
-      if (file && file.type.startsWith('image/')) handleFile(file);
-      else showToast('❌ Apenas imagens são suportadas.', 'error');
-    });
-
-    fileInput.addEventListener('change', () => {
-      if (fileInput.files[0]) handleFile(fileInput.files[0]);
-    });
-
-    const handleFile = (file) => {
-      selectedFile = file;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        ocrImage.src = e.target.result;
-        ocrPreview.classList.add('active');
-        dropzone.style.display = 'none';
-        ocrResult.textContent = '';
-        setOcrStatus('Pronto para extrair');
-        updateProgress(0);
-      };
-      reader.readAsDataURL(file);
-    };
-
-    extractBtn.addEventListener('click', async () => {
-      if (!selectedFile || ocrRunning) return;
-      ocrRunning = true;
-      extractBtn.disabled = true;
-      setOcrStatus('Inicializando OCR...', true);
-      updateProgress(10);
-
-      try {
-        const result = await Tesseract.recognize(
-          selectedFile,
-          'por+eng',
-          {
-            logger: (m) => {
-              if (m.status === 'recognizing text') {
-                const pct = Math.round(m.progress * 100);
-                updateProgress(pct);
-                setOcrStatus(`Reconhecendo... ${pct}%`, true);
-              } else if (m.status === 'loading tesseract core') {
-                setOcrStatus('Carregando motor OCR...', true);
-              } else if (m.status === 'initializing tesseract') {
-                setOcrStatus('Inicializando motor...', true);
-              } else if (m.status === 'loading language traineddata') {
-                setOcrStatus('Carregando idioma...', true);
-              }
-            }
-          }
-        );
-        updateProgress(100);
-        const text = result.data.text.trim();
-        ocrResult.textContent = text || '(Nenhum texto encontrado)';
-        setOcrStatus(text ? '✅ Extração concluída!' : '⚠️ Nenhum texto identificado.');
-        if (text) showToast('✅ Texto extraído com sucesso!', 'success');
-      } catch (err) {
-        ocrResult.textContent = `Erro: ${err.message}`;
-        setOcrStatus('❌ Erro na extração.');
-        showToast(`❌ Erro OCR: ${err.message}`, 'error');
-      }
-      ocrRunning = false;
-      extractBtn.disabled = false;
-    });
-
-    $('copyOcrBtn').addEventListener('click', () => {
-      const text = ocrResult.textContent;
-      if (!text || text === '(Nenhum texto encontrado)') {
-        showToast('⚠️ Nenhum texto para copiar.', 'error');
-        return;
-      }
-      navigator.clipboard.writeText(text).then(() => {
-        showToast('📋 Texto copiado para a área de transferência!', 'success');
-      }).catch(() => {
-        const range = document.createRange();
-        range.selectNodeContents(ocrResult);
-        const sel = window.getSelection();
-        sel.removeAllRanges();
-        sel.addRange(range);
-        document.execCommand('copy');
-        sel.removeAllRanges();
-        showToast('📋 Texto copiado!', 'success');
-      });
-    });
-
-    $('selectOcrBtn').addEventListener('click', () => {
-      const range = document.createRange();
-      range.selectNodeContents(ocrResult);
-      const sel = window.getSelection();
-      sel.removeAllRanges();
-      sel.addRange(range);
-      showToast('🔎 Texto selecionado. Use Ctrl+C para copiar.');
-    });
-
-    $('clearOcrBtn').addEventListener('click', () => {
-      ocrResult.textContent = '';
-      ocrPreview.classList.remove('active');
-      dropzone.style.display = '';
-      selectedFile = null;
-      fileInput.value = '';
-      updateProgress(0);
-      setOcrStatus('Pronto para extrair');
-    });
-
-    $('ocrModal').querySelector('[data-close]').addEventListener('click', () => {
-      if (ocrRunning) {
-        showToast('⚠️ OCR em andamento. Aguarde...', 'error');
-        return;
-      }
-      closeModal(ocrModal);
-    });
-
-    // --- Tool Cards ---
-    const toolConfigs = {
-      chat: {
-        title: '💬 Chat IA',
-        desc: 'Converse com múltiplos modelos de IA simultaneamente.',
-        content: `<div class="input-group"><label>Mensagem</label><textarea rows="3" placeholder="Digite sua mensagem..."></textarea></div>
-                  <div class="flex gap-1 flex-wrap"><button class="btn btn-sm btn-primary">Enviar para Grok</button>
-                  <button class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#a855f7,#8b5cf6)">Enviar para Gemini</button>
-                  <button class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#f97316,#ef4444)">Enviar para Qwen</button>
-                  <button class="btn btn-sm btn-primary" style="background:linear-gradient(135deg,#22c55e,#16a34a)">Fusão (Todos)</button></div>`
-      },
-      docs: {
-        title: '📋 Documentos',
-        desc: 'Editor de documentos com assistência de IA.',
-        content: `<div class="input-group"><label>Documento</label><textarea rows="6" placeholder="Comece a escrever seu documento..."></textarea></div>
-                  <div class="flex gap-1 flex-wrap"><button class="btn btn-sm" onclick="showToast('📋 Documento salvo!','success')">💾 Salvar</button>
-                  <button class="btn btn-sm" onclick="showToast('✏️ IA aprimorando texto...')">✨ Melhorar com IA</button></div>`
-      },
-      sheet: {
-        title: '📊 Planilha',
-        desc: 'Fórmulas e análise de dados com IA.',
-        content: `<div class="input-group"><label>Dados (CSV / colado)</label><textarea rows="4" placeholder="Cole seus dados aqui..."></textarea></div>
-                  <div class="flex gap-1 flex-wrap"><button class="btn btn-sm btn-primary">📊 Analisar</button>
-                  <button class="btn btn-sm" onclick="showToast('📊 Planilha exportada!','success')">📥 Exportar</button></div>`
-      },
-      translator: {
-        title: '🌐 Tradutor',
-        desc: 'Tradução contextual para mais de 50 idiomas.',
-        content: `<div class="input-group"><label>Texto original</label><textarea rows="3" placeholder="Texto para traduzir..."></textarea></div>
-                  <div class="input-group"><label>Idioma de destino</label><select><option>Português</option><option>Inglês</option><option>Espanhol</option><option>Francês</option><option>Alemão</option><option>Italiano</option><option>Japonês</option><option>Chinês</option></select></div>
-                  <button class="btn btn-sm btn-primary">🌐 Traduzir</button>`
-      },
-      summarizer: {
-        title: '📝 Resumidor',
-        desc: 'Geração de resumos, tópicos e insights.',
-        content: `<div class="input-group"><label>Texto para resumir</label><textarea rows="4" placeholder="Cole o texto longo aqui..."></textarea></div>
-                  <div class="flex gap-1 flex-wrap"><button class="btn btn-sm btn-primary">📝 Resumir</button>
-                  <button class="btn btn-sm" onclick="showToast('📝 Tópicos gerados!','success')">📌 Extrair Tópicos</button></div>`
-      },
-      calendar: {
-        title: '📅 Agenda',
-        desc: 'Agenda inteligente com sincronização.',
-        content: `<div class="input-group"><label>Novo Evento</label><input type="text" placeholder="Título do evento"></div>
-                  <div class="input-group"><label>Data</label><input type="date"></div>
-                  <button class="btn btn-sm btn-primary">📅 Adicionar Evento</button>
-                  <p class="text-sm text-muted mt-1">Sincronização com Google Calendar em breve.</p>`
-      },
-      fusion: {
-        title: '🔀 Fusão IA',
-        desc: 'Respostas combinadas de Grok + Gemini + Qwen.',
-        content: `<div class="input-group"><label>Pergunta</label><textarea rows="3" placeholder="Faça uma pergunta..."></textarea></div>
-                  <button class="btn btn-sm btn-primary">🔀 Fusionar Respostas</button>
-                  <p class="text-sm text-muted mt-1">Configure as chaves de API em ⚙️ IAs.</p>`
-      },
-      cloud: {
-        title: '📁 Arquivos',
-        desc: 'Gerenciamento de arquivos local.',
-        content: `<div class="dropzone" style="padding:1.5rem" id="cloudDrop">
-                    <div class="text-sm text-muted">Arraste arquivos ou <strong>clique para enviar</strong></div>
-                  </div>
-                  <div class="text-sm text-muted mt-1">📦 0 arquivos · Armazenamento local</div>`
-      }
-    };
-
-    document.querySelector('.grid').addEventListener('click', e => {
-      const card = e.target.closest('.card');
-      if (!card) return;
-      const tool = card.dataset.tool;
-      if (tool === 'ocr') {
-        openModal(ocrModal);
-        return;
-      }
-      const cfg = toolConfigs[tool];
-      if (cfg) {
-        toolModalTitle.textContent = cfg.title;
-        toolModalDesc.textContent = cfg.desc;
-        toolModalContent.innerHTML = cfg.content;
-        openModal(toolModal);
-      } else {
-        showToast(`🚀 Módulo "${tool}" em desenvolvimento.`);
-      }
-    });
-
-    // --- PWA Install ---
-    window.addEventListener('beforeinstallprompt', e => {
-      e.preventDefault();
-      deferredPrompt = e;
-      installBtn.style.display = 'flex';
-    });
-
-    installBtn.addEventListener('click', async () => {
-      if (!deferredPrompt) return;
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') installBtn.style.display = 'none';
-      deferredPrompt = null;
-    });
-
-    // --- Service Worker ---
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(err => {
-          console.warn('SW registration failed:', err);
-        });
-      });
+// ─── CHARTS ───
+function renderCharts(){
+  return '<div class="col"><div class="sec-title">📊 Gráficos</div><div class="row-wrap">'+
+    '<select id="chart-type" style="width:auto"><option value="bar">Barras</option><option value="line">Linha</option><option value="pie">Pizza</option>'+
+    '<option value="doughnut">Donut</option><option value="radar">Radar</option></select>'+
+    '<button class="btn-cyan btn-sm" onclick="drawChart()">Gerar Gráfico</button>'+
+    '<button class="btn-ghost btn-sm" onclick="randomChart()">🎲 Dados Aleatórios</button></div>'+
+    (state.chartData?'<canvas id="chart-canvas" style="width:100%;max-height:350px;background:var(--bg1);border-radius:var(--r2);padding:10px"></canvas>':'')+
+    '<div class="card"><div class="sec-title">Dados</div><textarea id="chart-data" style="min-height:100px;font-family:Consolas,monospace;font-size:12px">'+(state.chartData||'Mês,Janeiro,Fevereiro,Março\nVendas,120,190,80\nCustos,70,50,90\nLucro,50,140,-10')+'</textarea></div></div>';
+}
+async function drawChart(){
+  const data=document.getElementById('chart-data')?.value;if(!data){toast('Digite os dados CSV','var(--orange)');return;}
+  const type=document.getElementById('chart-type')?.value||'bar';
+  state.chartData=data;render();
+  try{
+    const{Chart,registerables}=await import('https://cdn.jsdelivr.net/npm/chart.js@4/+esm');
+    Chart.register(...registerables);
+    const canvas=document.getElementById('chart-canvas');if(!canvas)return;
+    if(window._ariaChart)window._ariaChart.destroy();
+    const lines=data.trim().split('\n');if(lines.length<2)return;
+    const labels=lines[0].split(',').slice(1);
+    const datasets=[];const colors=['#00e5ff','#2979ff','#00e676','#ff9100','#d500f9','#ff4081','#ffd740','#1de9b6'];
+    for(let i=1;i<lines.length;i++){
+      const parts=lines[i].split(',');const label=parts[0];const values=parts.slice(1).map(v=>parseFloat(v)||0);
+      datasets.push({label,data:values,borderColor:colors[(i-1)%colors.length],backgroundColor:colors[(i-1)%colors.length]+'66',borderWidth:2,fill:type==='line',tension:.3});
     }
+    window._ariaChart=new Chart(canvas,{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#c8e0f4'}}},scales:type!=='pie'&&type!=='doughnut'?{x:{ticks:{color:'#8ab8d8'},grid:{color:'#1a345044'}},y:{ticks:{color:'#8ab8d8'},grid:{color:'#1a345044'}}}:undefined}});
+  }catch(e){toast('Erro gráfico: '+e.message,'var(--red)');}
+}
+function randomChart(){
+  const months=['Jan','Fev','Mar','Abr','Mai','Jun'];const n=Math.floor(Math.random()*4)+2;
+  const datasets=[];
+  const names=['Vendas','Custos','Lucro','Meta','Despesas'];
+  for(let i=0;i<n;i++){const vals=months.map(()=>Math.floor(Math.random()*200)+20);datasets.push(names[i%names.length]+','+vals.join(','));}
+  document.getElementById('chart-data').value='Mês,'+months.join(',')+'\n'+datasets.join('\n');
+  toast('Dados aleatórios gerados!','var(--cyan)');
+}
 
-    // Global for inline onclick handlers
-    window.showToast = showToast;
-  })();
-  </script>
+// ─── AGENTS ───
+function renderAgents(){
+  const agents=[
+    {id:'juridico',name:'Jurídico',icon:'⚖️',prompt:'Você é um assistente jurídico especializado em direito administrativo brasileiro. Responda com base na legislação brasileira.'},
+    {id:'contabil',name:'Contábil',icon:'📊',prompt:'Você é um contador especializado. Analise e responda com base nas normas contábeis brasileiras.'},
+    {id:'rh',name:'RH',icon:'👥',prompt:'Você é um especialista em recursos humanos. Responda sobre legislação trabalhista, folha de pagamento e gestão de pessoas.'},
+    {id:'compras',name:'Compras',icon:'🛒',prompt:'Você é um analista de compras e licitações. Responda com base na Lei 14.133/2021.'},
+    {id:'marketing',name:'Marketing',icon:'📣',prompt:'Você é um estrategista de marketing digital. Ajude com campanhas, mídias sociais e branding.'},
+    {id:'ti',name:'TI',icon:'💻',prompt:'Você é um analista de TI. Responda sobre tecnologia, segurança, sistemas e infraestrutura.'},
+    {id:'adm',name:'Administrativo',icon:'📋',prompt:'Você é um assistente administrativo. Ajude com organização, documentos, processos e rotinas.'},
+    {id:'fiscal',name:'Fiscal',icon:'🏛️',prompt:'Você é um especialista fiscal. Responda sobre tributos, impostos e obrigações fiscais brasileiras.'},
+  ];
+  return '<div class="col"><div class="sec-title">🤖 Agentes Especialistas</div><p style="font-size:12px;color:var(--text3)">Selecione um agente especializado para assistência direcionada.</p>'+
+    '<div class="agent-grid">'+agents.map(a=>'<div class="agent-card" onclick="openAgent(\''+a.id+'\')"><div style="font-size:36px">'+a.icon+'</div><div style="font-weight:700;font-size:13px;margin-top:6px;color:var(--text2)">'+a.name+'</div></div>').join('')+'</div>'+
+    (state.agentChat!==undefined?'<div class="card" style="border-color:var(--cyan);margin-top:10px"><div class="row"><span style="font-weight:700;color:var(--cyan)">'+agents.find(a=>a.id===state.agentChat)?.name||'Agente'+'</span><div class="flex1"></div><button class="btn-ghost btn-xs" onclick="state.agentChat=undefined;render()">✖️ Fechar</button></div>'+
+      '<div style="max-height:250px;overflow-y:auto;padding:8px 0" id="agent-msgs">'+(state.agentMessages||[]).map(m=>'<div style="padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><strong style="color:'+(m.role==='user'?'var(--cyan)':'var(--green)')+'">'+(m.role==='user'?'Você':'🤖')+':</strong> '+esc(m.content)+'</div>').join('')+'</div>'+
+      '<div class="row"><input id="agent-in" placeholder="Pergunte ao agente..." onkeydown="if(event.key===\'Enter\')sendAgent()"/><button class="btn-cyan btn-sm" onclick="sendAgent()">➤</button></div></div>':'')+'</div>';
+}
+function openAgent(id){
+  state.agentChat=id;
+  if(!state.agentMessages||state.agentMessages.length===0){
+    const agents=[{id:'juridico',name:'Jurídico',icon:'⚖️',prompt:'Você é um assistente jurídico especializado em direito administrativo brasileiro. Responda com base na legislação brasileira.'},{id:'contabil',name:'Contábil',icon:'📊',prompt:'Você é um contador especializado. Analise e responda com base nas normas contábeis brasileiras.'},{id:'rh',name:'RH',icon:'👥',prompt:'Você é um especialista em recursos humanos. Responda sobre legislação trabalhista, folha de pagamento e gestão de pessoas.'},{id:'compras',name:'Compras',icon:'🛒',prompt:'Você é um analista de compras e licitações. Responda com base na Lei 14.133/2021.'},{id:'ti',name:'TI',icon:'💻',prompt:'Você é um analista de TI. Responda sobre tecnologia, segurança, sistemas e infraestrutura.'}];
+    state.agentSystem=agents.find(a=>a.id===id)?.prompt||'Você é um assistente especialista.';
+  }
+  render();
+}
+async function sendAgent(){
+  const inp=document.getElementById('agent-in');const t=inp?.value?.trim();if(!t)return;
+  if(inp)inp.value='';
+  if(!state.agentMessages)state.agentMessages=[];
+  state.agentMessages.push({role:'user',content:t});
+  const key=apiKeys.gemini;if(!key){state.agentMessages.push({role:'assistant',content:'⚠️ Configure a chave Gemini em ⚙️'});render();return;}
+  state.agentMessages.push({role:'assistant',content:'⏳...'});render();
+  try{
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+key,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{role:'user',parts:[{text:(state.agentSystem||'Você é um assistente.')+'\n\nUsuário: '+t+'\n\nResponda de forma profissional e direta.'}]}],generationConfig:{maxOutputTokens:4096}})});
+    if(!r.ok)throw new Error((await r.text()).slice(0,200));
+    const d=await r.json();const txt=d?.candidates?.[0]?.content?.parts?.[0]?.text||'Sem resposta';
+    state.agentMessages[state.agentMessages.length-1]={role:'assistant',content:txt};
+    addAct('🤖','Agente: '+t.slice(0,30));render();
+  }catch(e){state.agentMessages[state.agentMessages.length-1]={role:'assistant',content:'❌ '+e.message};render();}
+}
+
+// ─── GCAL ───
+function renderGCal(){
+  return '<div class="col"><div class="sec-title">📅 Google Calendar</div><div class="card card-dashed" onclick="document.getElementById(\'gcal-file\').click()">📤 Importar ICS/CSV<br><span style="font-size:11px;color:var(--muted)">Clique para selecionar arquivo</span></div>'+
+    '<input type="file" id="gcal-file" accept=".ics,.csv" style="display:none" onchange="importGCal(event)"/>'+
+    (state.gcalEvents?.length?'<div style="max-height:350px;overflow-y:auto">'+state.gcalEvents.map((e,i)=>'<div class="ag-item" style="border-color:var(--blue)"><div style="font-weight:700;font-size:13px;color:var(--blue)">'+esc(e.title)+'</div><div style="font-size:11px;color:var(--text3)">📅 '+fmt(new Date(e.date))+(e.duration?' • ⏱️ '+e.duration+'min':'')+'</div><button class="btn-ghost btn-xs" onclick="delGCal('+i+')">🗑️</button></div>').join('')+'</div>':'<div style="color:var(--muted);text-align:center;padding:20px">Nenhum evento importado</div>')+
+    '</div>';
+}
+function importGCal(e){
+  const file=e.target.files?.[0];if(!file)return;
+  const reader=new FileReader();reader.onload=ev=>{
+    const text=ev.target.result;const lines=text.split('\n');
+    if(!state.gcalEvents)state.gcalEvents=[];
+    let current=null;
+    for(const line of lines){
+      const t=line.trim();
+      if(t.startsWith('BEGIN:VEVENT'))current={};
+      else if(t.startsWith('SUMMARY:')&&current)current.title=t.slice(8);
+      else if(t.startsWith('DTSTART;')&&current){const m=t.match(/VALUE=DATE:(\d{4})(\d{2})(\d{2})/);if(m)current.date=new Date(m[1],m[2]-1,m[3]).toISOString();else{const m2=t.match(/:(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/);if(m2)current.date=new Date(m2[1],m2[2]-1,m2[3],m2[4],m2[5],m2[6]).toISOString();}}
+      else if(t.startsWith('DTSTART:')&&current){const m=t.match(/:(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/);if(m)current.date=new Date(m[1],m[2]-1,m[3],m[4],m[5],m[6]).toISOString();else{const m2=t.match(/:(\d{4})(\d{2})(\d{2})/);if(m2)current.date=new Date(m2[1],m2[2]-1,m2[3]).toISOString();}}
+      else if(t==='END:VEVENT'&&current){if(current.title)state.gcalEvents.push(current);current=null;}
+    }
+    toast('Importados '+state.gcalEvents.length+' eventos','var(--cyan)');addAct('📅','Eventos GCal importados');render();
+  };reader.readAsText(file);
+}
+function delGCal(i){state.gcalEvents.splice(i,1);render();}
+
+// ─── SUMMARIZER ───
+function renderSummarizer(){
+  return '<div class="col"><div class="sec-title">📝 Resumidor de Textos</div><textarea id="sum-input" placeholder="Cole o texto para resumir..." style="min-height:150px">'+(state.sumText||'')+'</textarea>'+
+    '<div class="row-wrap"><select id="sum-len" style="width:auto"><option value="short">Curto (1-2 linhas)</option><option value="medium">Médio (parágrafo)</option><option value="long">Detalhado</option></select>'+
+    '<button class="btn-cyan" onclick="runSummarizer()">📝 Resumir</button></div>'+
+    (state.sumResult?'<div class="card card-glow"><div style="font-weight:600;color:var(--cyan);margin-bottom:4px">Resumo:</div><div style="color:var(--text2);font-size:14px;line-height:1.7">'+esc(state.sumResult)+'</div></div>':'')+'</div>';
+}
+async function runSummarizer(){
+  const t=document.getElementById('sum-input')?.value?.trim();if(!t){toast('Cole um texto','var(--orange)');return;}
+  state.sumText=t;
+  const len=document.getElementById('sum-len')?.value||'medium';
+  const lens={short:'Resuma em 1-2 linhas.',medium:'Resuma em um parágrafo.',long:'Faça um resumo detalhado com os principais pontos.'};
+  const key=apiKeys.gemini;if(!key){state.sumResult='⚠️ Configure a chave Gemini';render();return;}
+  try{
+    const r=await callAI('gemini',lens[len]+'\n\nTexto:\n'+t+'\n\nRetorne APENAS o resumo.',key);
+    state.sumResult=r;addAct('📝','Texto resumido');render();
+  }catch(e){state.sumResult='❌ '+e.message;render();}
+}
+
+// ─── FILES ───
+function renderFiles(){
+  return '<div class="col"><div class="sec-title">📁 Arquivos Salvos</div>'+
+    '<div class="row-wrap"><input id="file-search" placeholder="Buscar..." style="flex:1" value="'+(state.fileSearch||'')+'" oninput="state.fileSearch=this.value;render()"/>'+
+    '<button class="btn-ghost btn-sm" onclick="exportAllFiles()">📦 Exportar</button></div>'+
+    (state.savedFiles.length===0?'<div style="color:var(--muted);text-align:center;padding:30px">Nenhum arquivo salvo ainda.<br>Vá em 📋 Documentos para gerar documentos.</div>':
+    '<div style="max-height:400px;overflow-y:auto">'+
+    state.savedFiles.filter(f=>!state.fileSearch||f.title.toLowerCase().includes(state.fileSearch.toLowerCase())||(f.content||'').toLowerCase().includes(state.fileSearch.toLowerCase())).map((f,i)=>'<div class="card" style="margin-bottom:8px;cursor:pointer" onclick="state.fileView='+(state.savedFiles.indexOf(f))+';render()">'+
+      '<div class="row"><span style="font-weight:700;font-size:13px;flex:1;color:var(--text2)">'+esc(f.title)+'</span>'+
+      '<span class="chip" style="font-size:10px">'+f.type+'</span>'+
+      '<span style="color:var(--muted);font-size:10px">'+fmt(new Date(f.date))+'</span></div>'+
+      '</div>').join('')+'</div>')+
+    (state.fileView!==null&&state.savedFiles[state.fileView]?'<div class="card" style="border-color:var(--cyan);margin-top:10px"><div class="row"><span style="font-weight:700;color:var(--cyan)">'+esc(state.savedFiles[state.fileView].title)+'</span><div class="flex1"></div>'+
+      '<button class="btn-ghost btn-xs" onclick="copyFileContent()">📋</button>'+
+      '<button class="btn-ghost btn-xs" onclick="delFile()">🗑️</button>'+
+      '<button class="btn-ghost btn-xs" onclick="state.fileView=null;render()">✖️</button></div>'+
+      '<div class="doc-result-box">'+esc(state.savedFiles[state.fileView].content)+'</div></div>':'')+
+    '</div>';
+}
+function copyFileContent(){if(state.fileView!==null&&state.savedFiles[state.fileView]){navigator.clipboard.writeText(state.savedFiles[state.fileView].content).then(()=>toast('Copiado!','var(--cyan)')).catch(()=>toast('Erro'));}}
+function delFile(){if(state.fileView!==null){state.savedFiles.splice(state.fileView,1);state.fileView=null;toast('Arquivo removido');render();}}
+function exportAllFiles(){
+  if(!state.savedFiles.length){toast('Nada para exportar');return;}
+  let txt='ARIA ULTRA - Exportação de Documentos\n'+'='.repeat(60)+'\n\n';
+  state.savedFiles.forEach((f,i)=>{txt+='# '+f.title+' ('+f.type+') - '+fmt(new Date(f.date))+'\n'+'─'.repeat(40)+'\n'+f.content+'\n\n';});
+  const blob=new Blob([txt],{type:'text/plain;charset=utf-8'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='ARIA_export_'+new Date().toISOString().slice(0,10)+'.txt';a.click();
+  toast('Exportação concluída!','var(--green)');
+}
+
+// ─── ASSINE ───
+function renderAssine(){
+  return '<div class="col"><div class="sec-title">✍️ Assinatura Digital</div><p style="font-size:12px;color:var(--text3)">Desenhe sua assinatura abaixo e salve para usar em documentos.</p>'+
+    '<canvas id="sig-canvas" style="background:#fff;border-radius:var(--r);border:2px solid var(--border2);cursor:crosshair;width:100%;height:180px;touch-action:none"></canvas>'+
+    '<div class="row"><button class="btn-cyan btn-sm" onclick="saveSig()">💾 Salvar</button>'+
+    '<button class="btn-ghost btn-sm" onclick="clearSig()">🔄 Limpar</button></div>'+
+    (state.savedSig?'<div class="sig-card"><div class="sig-badge">✅ Assinatura salva</div><img src="'+state.savedSig+'" style="max-height:80px;border-radius:var(--r);border:1px solid var(--border2)"/><button class="btn-ghost btn-xs" onclick="state.savedSig=null;toast(\'Assinatura removida\');render()">🗑️ Remover</button></div>':'')+
+    '</div>';
+}
+let sigCanvas=null,sigCtx=null,sigDrawing=false;
+function initSig(){sigCanvas=document.getElementById('sig-canvas');if(!sigCanvas)return;sigCtx=sigCanvas.getContext('2d');
+  const rect=sigCanvas.parentElement.getBoundingClientRect();sigCanvas.width=sigCanvas.offsetWidth||rect.width-40||400;sigCanvas.height=180;
+  sigCtx.strokeStyle='#02080f';sigCtx.lineWidth=3;sigCtx.lineCap='round';
+  sigCanvas.addEventListener('mousedown',e=>{sigDrawing=true;sigCtx.beginPath();const r=sigCanvas.getBoundingClientRect();sigCtx.moveTo(e.clientX-r.left,e.clientY-r.top);});
+  sigCanvas.addEventListener('mousemove',e=>{if(!sigDrawing)return;const r=sigCanvas.getBoundingClientRect();sigCtx.lineTo(e.clientX-r.left,e.clientY-r.top);sigCtx.stroke();});
+  sigCanvas.addEventListener('mouseup',()=>sigDrawing=false);
+  sigCanvas.addEventListener('mouseleave',()=>sigDrawing=false);
+  sigCanvas.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];const r=sigCanvas.getBoundingClientRect();sigDrawing=true;sigCtx.beginPath();sigCtx.moveTo(t.clientX-r.left,t.clientY-r.top);});
+  sigCanvas.addEventListener('touchmove',e=>{e.preventDefault();if(!sigDrawing)return;const t=e.touches[0];const r=sigCanvas.getBoundingClientRect();sigCtx.lineTo(t.clientX-r.left,t.clientY-r.top);sigCtx.stroke();});
+  sigCanvas.addEventListener('touchend',e=>{e.preventDefault();sigDrawing=false;});
+  if(state.savedSig){const img=new Image();img.onload=()=>sigCtx.drawImage(img,0,0);img.src=state.savedSig;}
+}
+function saveSig(){if(!sigCanvas){const c=document.getElementById('sig-canvas');if(!c){setTimeout(saveSig,100);return;}initSig();setTimeout(saveSig,100);return;}
+  state.savedSig=sigCanvas.toDataURL('image/png');addAct('✍️','Assinatura salva');toast('Assinatura salva!','var(--green)');render();}
+function clearSig(){if(sigCtx&&sigCanvas){sigCtx.clearRect(0,0,sigCanvas.width,sigCanvas.height);}render();}
+
+// ─── INIT ───
+render();
+
+// Reinit sig on tab change
+const origRender=render;
+render=function(){origRender.call(this);if(state.tab==='assine')setTimeout(initSig,50);};
+
+// Clock in statusbar
+function updateClock(){const e=document.getElementById('hclock');if(e)e.textContent=new Date().toLocaleString('pt-BR',{weekday:'short',day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});}
+setInterval(updateClock,60000);updateClock();
+
+// Keyboard shortcuts
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.key==='k'){e.preventDefault();switchTab('chat');}
+  if(e.ctrlKey&&e.key==='d'){e.preventDefault();switchTab('dashboard');}
+});
+</script>
 </body>
 </html>

@@ -7,3 +7,6 @@ ios/
 *.ipa
 .DS_Store
 Thumbs.db
+Build.exe
+desktop/bin/
+desktop/obj/

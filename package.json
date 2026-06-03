@@ -1,8 +1,9 @@
 {
-  "name": "aria-admin-ultra",
-  "version": "3.0.0",
+  "name": "aria-admin-platinum",
+  "version": "4.0.0",
   "private": true,
   "scripts": {
+    "build:desktop": "dotnet publish desktop/AriaAdminLauncher.csproj -c Release -r win-x64 -p:PublishSingleFile=true -p:SelfContained=false -o . --source https://api.nuget.org/v3/index.json",
     "cap:add:android": "npx cap add android",
     "cap:add:ios": "npx cap add ios",
     "cap:sync": "npx cap sync",

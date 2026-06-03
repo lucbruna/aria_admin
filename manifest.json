@@ -1,12 +1,12 @@
 {
-  "name": "ARIA Admin Ultra",
-  "short_name": "ARIA",
-  "description": "Assistente Administrativa de Elite com IA Multi-Modelo",
+  "name": "ARIA Admin Platinum",
+  "short_name": "ARIA Admin",
+  "description": "Assistente administrativa premium com dashboard, agenda, notas, documentos, planilhas, PDF, OCR e backups.",
   "start_url": "./index.html",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0f172a",
-  "theme_color": "#0f172a",
+  "background_color": "#f6f8f9",
+  "theme_color": "#101820",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
